@@ -1,5 +1,7 @@
 # Technomancer Tower Defense
 
+**[⬇ Download the latest APK](https://github.com/Rakiir/technomancer-tower-defense/releases/latest)** (Android, from the latest GitHub release)
+
 A minimalist, single-player, portrait tower defense game for Android, built in Unity 2D.
 Neon "technomancy" visuals (glowing geometry, summoning circles, sacred-geometry emblems),
 procedurally generated roads, six towers with branching upgrades, and endless waves.
