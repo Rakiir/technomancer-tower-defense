@@ -86,9 +86,21 @@ In Unity: **Window → General → Test Runner → EditMode → Run All**.
 
 ### Continuous integration
 
-`.github/workflows/ci.yml` runs the .NET tests, the Unity compile check and map validation on every push.
-An optional Android build job uses [GameCI](https://game.ci). To turn it on, add the `UNITY_LICENSE`, `UNITY_EMAIL` and
-`UNITY_PASSWORD` repository secrets and set the repository variable `UNITY_BUILD_ENABLED` to `true`.
+`.github/workflows/ci.yml` runs the .NET tests, the Unity compile check and map validation on every push and pull request.
+After they pass, it builds the Android APK with [GameCI](https://game.ci) and uploads it as the
+`TechnomancerTD-Android-apk` artifact of the run. The APK is built for pushes to `main`, pull requests from this
+repository, manual runs (**Actions → CI → Run workflow**) and version tags.
+
+Pushing a tag such as `v1.0.0` also publishes a GitHub release named after it, with the APK attached
+and the version name taken from the tag (the version code is the CI run number).
+
+Repository secrets (**Settings → Secrets and variables → Actions**):
+
+| Secret | Purpose |
+|---|---|
+| `UNITY_LICENSE`, `UNITY_EMAIL`, `UNITY_PASSWORD` | Required for the APK build. Get the license file with GameCI's [activation guide](https://game.ci/docs/github/activation). Without them the build is skipped with a warning (and a tag build fails). |
+| `ANDROID_KEYSTORE_BASE64` | Optional release keystore, base64-encoded (`base64 -w0 release.keystore`). Without it the APK is signed with the debug key. |
+| `ANDROID_KEYSTORE_PASS`, `ANDROID_KEYALIAS_NAME`, `ANDROID_KEYALIAS_PASS` | Passwords and alias for that keystore. |
 
 ## Tuning
 

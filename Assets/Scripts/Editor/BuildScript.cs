@@ -17,6 +17,11 @@ namespace Technomancer.EditorTools
     ///   TTD_VERSION         overrides the version name, TTD_VERSION_CODE the integer version code
     ///   TTD_KEYSTORE_PATH, TTD_KEYSTORE_PASS, TTD_KEYALIAS_NAME, TTD_KEYALIAS_PASS
     ///                       release signing; without them the build is signed with the debug key
+    ///
+    /// When a variable is unset, the matching GameCI command-line argument is used instead
+    /// (-buildVersion, -androidVersionCode, -androidKeystoreName, -androidKeystorePass,
+    /// -androidKeyaliasName, -androidKeyaliasPass), because GameCI's container does not pass
+    /// custom environment variables through. A -buildVersion of "none" is ignored.
     /// </summary>
     public static class BuildScript
     {
@@ -33,19 +38,20 @@ namespace Technomancer.EditorTools
         {
             ProjectSetup.ApplyAll();
 
-            string version = Env("TTD_VERSION");
-            if (!string.IsNullOrEmpty(version)) PlayerSettings.bundleVersion = version;
-            if (int.TryParse(Env("TTD_VERSION_CODE"), out int code) && code > 0) PlayerSettings.Android.bundleVersionCode = code;
+            string version = Setting("TTD_VERSION", "-buildVersion");
+            if (!string.IsNullOrEmpty(version) && version != "none") PlayerSettings.bundleVersion = version;
+            if (int.TryParse(Setting("TTD_VERSION_CODE", "-androidVersionCode"), out int code) && code > 0)
+                PlayerSettings.Android.bundleVersionCode = code;
 
-            string keystore = Env("TTD_KEYSTORE_PATH");
+            string keystore = Setting("TTD_KEYSTORE_PATH", "-androidKeystoreName");
             bool signed = !string.IsNullOrEmpty(keystore) && File.Exists(keystore);
             PlayerSettings.Android.useCustomKeystore = signed;
             if (signed)
             {
                 PlayerSettings.Android.keystoreName = keystore;
-                PlayerSettings.Android.keystorePass = Env("TTD_KEYSTORE_PASS");
-                PlayerSettings.Android.keyaliasName = Env("TTD_KEYALIAS_NAME");
-                PlayerSettings.Android.keyaliasPass = Env("TTD_KEYALIAS_PASS");
+                PlayerSettings.Android.keystorePass = Setting("TTD_KEYSTORE_PASS", "-androidKeystorePass");
+                PlayerSettings.Android.keyaliasName = Setting("TTD_KEYALIAS_NAME", "-androidKeyaliasName");
+                PlayerSettings.Android.keyaliasPass = Setting("TTD_KEYALIAS_PASS", "-androidKeyaliasPass");
             }
             else Debug.LogWarning("[Technomancer] No release keystore configured; signing with the debug key.");
 
@@ -72,5 +78,16 @@ namespace Technomancer.EditorTools
         }
 
         private static string Env(string name) => Environment.GetEnvironmentVariable(name) ?? "";
+
+        /// <summary>The environment variable if set, otherwise the value after the command-line argument.</summary>
+        private static string Setting(string envName, string argName)
+        {
+            string value = Env(envName);
+            if (!string.IsNullOrEmpty(value)) return value;
+            string[] args = Environment.GetCommandLineArgs();
+            for (int i = 0; i < args.Length - 1; i++)
+                if (args[i] == argName && !args[i + 1].StartsWith("-")) return args[i + 1];
+            return "";
+        }
     }
 }

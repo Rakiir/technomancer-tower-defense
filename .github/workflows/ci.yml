@@ -3,6 +3,11 @@ name: CI
 on:
   push:
   pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   core-tests:
@@ -21,19 +26,94 @@ jobs:
         run: dotnet run --project tools/SimLab -c Release -- maps 2000
 
   android-build:
-    name: Android build (Unity)
+    name: Android APK build (Unity)
     runs-on: ubuntu-latest
     needs: core-tests
-    # Requires a Unity license; see README "Continuous integration".
-    if: ${{ github.event_name == 'push' && vars.UNITY_BUILD_ENABLED == 'true' }}
+    # Builds pushes to main, version tags, manual runs and pull requests from this repository.
+    # Other branch pushes are covered by their pull request. Secrets are not available to fork PRs.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))) ||
+      (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    outputs:
+      built: ${{ steps.license.outputs.present }}
+      version: ${{ steps.version.outputs.version }}
+    env:
+      IS_RELEASE: ${{ startsWith(github.ref, 'refs/tags/v') }}
     steps:
+      - name: Check for a Unity license
+        id: license
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+        run: |
+          if [ -n "$UNITY_LICENSE" ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          elif [ "$IS_RELEASE" = "true" ]; then
+            echo "::error::A release tag needs an APK, but the UNITY_LICENSE secret is not set. See README \"Continuous integration\"."
+            exit 1
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::APK build skipped: add the UNITY_LICENSE, UNITY_EMAIL and UNITY_PASSWORD secrets to enable it. See README \"Continuous integration\"."
+          fi
+
       - uses: actions/checkout@v4
+        if: steps.license.outputs.present == 'true'
+
+      # Release tags (v1.2.3) set the version name; other builds keep ProjectSetup.Version.
+      - name: Work out the version
+        id: version
+        if: steps.license.outputs.present == 'true'
+        run: |
+          if [ "$IS_RELEASE" = "true" ]; then
+            version="${GITHUB_REF_NAME#v}"
+            echo "versioning=Custom" >> "$GITHUB_OUTPUT"
+          else
+            version="$(grep -oP 'const string Version = "\K[^"]+' Assets/Scripts/Editor/ProjectSetup.cs || true)"
+            echo "versioning=None" >> "$GITHUB_OUTPUT"
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "Version name: $version, version code: $GITHUB_RUN_NUMBER"
+
+      # The Unity Android image is large; the default runner does not have room for it.
+      - name: Free disk space
+        if: steps.license.outputs.present == 'true'
+        uses: jlumbroso/free-disk-space@v1.3.1
+        with:
+          android: true
+          dotnet: true
+          haskell: true
+          large-packages: false
+          tool-cache: false
+          swap-storage: false
+
       - uses: actions/cache@v4
+        if: steps.license.outputs.present == 'true'
         with:
           path: Library
           key: Library-Android-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
           restore-keys: Library-Android-
-      - uses: game-ci/unity-builder@v4
+
+      # Optional release signing. Without these secrets the APK is signed with the debug key.
+      - name: Decode release keystore
+        id: keystore
+        if: steps.license.outputs.present == 'true'
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > release.keystore
+            echo "name=release.keystore" >> "$GITHUB_OUTPUT"
+            echo "Release keystore decoded."
+          else
+            echo "No ANDROID_KEYSTORE_BASE64 secret; the APK will be signed with the debug key."
+          fi
+
+      - name: Build APK
+        if: steps.license.outputs.present == 'true'
+        uses: game-ci/unity-builder@v4
         env:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
@@ -41,7 +121,49 @@ jobs:
         with:
           targetPlatform: Android
           buildMethod: Technomancer.EditorTools.BuildScript.BuildAndroid
+          versioning: ${{ steps.version.outputs.versioning }}
+          version: ${{ steps.version.outputs.versioning == 'Custom' && steps.version.outputs.version || '' }}
+          androidVersionCode: ${{ github.run_number }}
+          androidExportType: androidPackage
+          androidKeystoreName: ${{ steps.keystore.outputs.name }}
+          androidKeystorePass: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+          androidKeyaliasName: ${{ secrets.ANDROID_KEYALIAS_NAME }}
+          androidKeyaliasPass: ${{ secrets.ANDROID_KEYALIAS_PASS }}
+
+      - name: Check the APK exists
+        if: steps.license.outputs.present == 'true'
+        run: |
+          rm -f release.keystore
+          ls -la Builds/Android
+          ls Builds/Android/*.apk > /dev/null
+
       - uses: actions/upload-artifact@v4
+        if: steps.license.outputs.present == 'true'
         with:
-          name: TechnomancerTD-Android
-          path: Builds/Android
+          name: TechnomancerTD-Android-apk
+          path: Builds/Android/*.apk
+          if-no-files-found: error
+          retention-days: 30
+
+  release:
+    name: Publish GitHub release
+    runs-on: ubuntu-latest
+    needs: android-build
+    if: startsWith(github.ref, 'refs/tags/v') && needs.android-build.outputs.built == 'true'
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: TechnomancerTD-Android-apk
+          path: apk
+      - name: Create release with the APK attached
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" apk/*.apk --clobber --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$GITHUB_REF_NAME" apk/*.apk --repo "$GITHUB_REPOSITORY" \
+              --title "Technomancer Tower Defense ${{ needs.android-build.outputs.version }}" --generate-notes
+          fi
