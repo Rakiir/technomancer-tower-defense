@@ -86,15 +86,15 @@ namespace Technomancer.Core
         public long highestScore;
         public double totalPlaytimeSeconds;
         public long totalTowersBuilt;
-        public long[] towersBuiltByType = new long[EnumInfo.TowerTypeCount];
-        public long[] upgradesByType = new long[EnumInfo.TowerTypeCount];
-        public long[] enemiesDestroyedByType = new long[EnumInfo.EnemyTypeCount];
+        public long[] towersBuiltByType = new long[EnumMeta.TowerTypeCount];
+        public long[] upgradesByType = new long[EnumMeta.TowerTypeCount];
+        public long[] enemiesDestroyedByType = new long[EnumMeta.EnemyTypeCount];
 
         public void EnsureArrays()
         {
-            towersBuiltByType = Resize(towersBuiltByType, EnumInfo.TowerTypeCount);
-            upgradesByType = Resize(upgradesByType, EnumInfo.TowerTypeCount);
-            enemiesDestroyedByType = Resize(enemiesDestroyedByType, EnumInfo.EnemyTypeCount);
+            towersBuiltByType = Resize(towersBuiltByType, EnumMeta.TowerTypeCount);
+            upgradesByType = Resize(upgradesByType, EnumMeta.TowerTypeCount);
+            enemiesDestroyedByType = Resize(enemiesDestroyedByType, EnumMeta.EnemyTypeCount);
         }
 
         private static long[] Resize(long[] a, int n)

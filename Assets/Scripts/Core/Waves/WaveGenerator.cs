@@ -42,6 +42,12 @@ namespace Technomancer.Core
             return Math.Min(w.maxSpeedMultiplier, 1f + w.speedGrowthPerWave * n);
         }
 
+        public float RewardMultiplierFor(int wave)
+        {
+            float n = Math.Max(0, wave - 1);
+            return 1f / (1f + Math.Max(0f, _config.waves.rewardDecayPerWave) * n);
+        }
+
         public bool IsEligible(EnemyDefinition def, int wave) => wave >= def.firstWave;
 
         public WavePlan Generate(int wave)
@@ -55,15 +61,16 @@ namespace Technomancer.Core
                 Budget = BudgetFor(wave),
                 HealthMultiplier = HealthMultiplierFor(wave),
                 SpeedMultiplier = SpeedMultiplierFor(wave),
+                RewardMultiplier = RewardMultiplierFor(wave),
             };
             int armorSteps = ws.armorGrowthInterval > 0 ? (wave - 1) / ws.armorGrowthInterval : 0;
-            for (int i = 0; i < EnumInfo.EnemyTypeCount; i++)
+            for (int i = 0; i < EnumMeta.EnemyTypeCount; i++)
                 plan.ArmorBonus[i] = _config.enemies[i].armorGrowth * armorSteps;
 
             // Newly introduced enemy types get a guaranteed showcase group on their debut wave.
             var groups = new List<KeyValuePair<EnemyType, int>>();
             float budget = plan.Budget;
-            for (int i = 0; i < EnumInfo.EnemyTypeCount; i++)
+            for (int i = 0; i < EnumMeta.EnemyTypeCount; i++)
             {
                 var def = _config.enemies[i];
                 if (def.firstWave == wave && def.firstWave > 1 && budget >= def.waveCost * 2)

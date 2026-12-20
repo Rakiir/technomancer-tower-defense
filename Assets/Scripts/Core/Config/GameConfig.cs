@@ -9,8 +9,8 @@ namespace Technomancer.Core
     /// </summary>
     public sealed class GameConfig
     {
-        public readonly TowerDefinition[] towers = new TowerDefinition[EnumInfo.TowerTypeCount];
-        public readonly EnemyDefinition[] enemies = new EnemyDefinition[EnumInfo.EnemyTypeCount];
+        public readonly TowerDefinition[] towers = new TowerDefinition[EnumMeta.TowerTypeCount];
+        public readonly EnemyDefinition[] enemies = new EnemyDefinition[EnumMeta.EnemyTypeCount];
         public MapSettings map = new MapSettings();
         public WaveSettings waves = new WaveSettings();
         public EconomySettings economy = new EconomySettings();

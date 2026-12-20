@@ -36,13 +36,13 @@ namespace Technomancer.Core
         public float baseBudget = 9f;
         public float budgetPerWave = 4.5f;
         /// <summary>Additional budget growth: budgetCurve * (wave-1)^budgetExponent.</summary>
-        public float budgetCurve = 0.45f;
-        public float budgetExponent = 1.45f;
+        public float budgetCurve = 0.85f;
+        public float budgetExponent = 1.72f;
 
         /// <summary>Health multiplier growth per wave (linear, keeps inflation modest).</summary>
-        public float healthGrowthPerWave = 0.07f;
+        public float healthGrowthPerWave = 0.065f;
         /// <summary>Additional quadratic health growth (very small).</summary>
-        public float healthGrowthQuadratic = 0.0009f;
+        public float healthGrowthQuadratic = 0.002f;
         public float speedGrowthPerWave = 0.006f;
         public float maxSpeedMultiplier = 1.35f;
         /// <summary>Every N waves enemies with armorGrowth gain that much armor.</summary>
@@ -56,6 +56,9 @@ namespace Technomancer.Core
         public float maxGroupGap = 2.8f;
         /// <summary>Spawn spacing multiplier floor reached at high waves.</summary>
         public float minSpacingMultiplier = 0.65f;
+
+        /// <summary>Kill rewards are divided by (1 + rewardDecayPerWave * (wave-1)) to keep the economy in check.</summary>
+        public float rewardDecayPerWave = 0.06f;
 
         public float intermissionDuration = 15f;
     }

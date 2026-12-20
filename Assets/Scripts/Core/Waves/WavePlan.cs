@@ -17,8 +17,9 @@ namespace Technomancer.Core
         public float SpentBudget;
         public float HealthMultiplier = 1f;
         public float SpeedMultiplier = 1f;
-        public readonly float[] ArmorBonus = new float[EnumInfo.EnemyTypeCount];
-        public readonly int[] Counts = new int[EnumInfo.EnemyTypeCount];
+        public float RewardMultiplier = 1f;
+        public readonly float[] ArmorBonus = new float[EnumMeta.EnemyTypeCount];
+        public readonly int[] Counts = new int[EnumMeta.EnemyTypeCount];
         public readonly List<SpawnEvent> Spawns = new List<SpawnEvent>();
         public int GroupCount;
 

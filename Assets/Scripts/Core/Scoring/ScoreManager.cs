@@ -9,7 +9,7 @@ namespace Technomancer.Core
 
         public long Score { get; private set; }
         public int EnemiesDestroyed { get; private set; }
-        public readonly int[] KillsByType = new int[EnumInfo.EnemyTypeCount];
+        public readonly int[] KillsByType = new int[EnumMeta.EnemyTypeCount];
         public long PointsFromKills { get; private set; }
         public long PointsFromWaves { get; private set; }
         public long PointsFromLives { get; private set; }

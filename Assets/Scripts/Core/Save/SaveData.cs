@@ -128,9 +128,9 @@ namespace Technomancer.Core
             s.highestScore = NonNegLong(MiniJson.GetNumber(so, "highestScore", 0));
             s.totalPlaytimeSeconds = Math.Max(0, MiniJson.GetNumber(so, "totalPlaytimeSeconds", 0));
             s.totalTowersBuilt = NonNegLong(MiniJson.GetNumber(so, "totalTowersBuilt", 0));
-            s.towersBuiltByType = MiniJson.GetLongArray(so, "towersBuiltByType", EnumInfo.TowerTypeCount);
-            s.upgradesByType = MiniJson.GetLongArray(so, "upgradesByType", EnumInfo.TowerTypeCount);
-            s.enemiesDestroyedByType = MiniJson.GetLongArray(so, "enemiesDestroyedByType", EnumInfo.EnemyTypeCount);
+            s.towersBuiltByType = MiniJson.GetLongArray(so, "towersBuiltByType", EnumMeta.TowerTypeCount);
+            s.upgradesByType = MiniJson.GetLongArray(so, "upgradesByType", EnumMeta.TowerTypeCount);
+            s.enemiesDestroyedByType = MiniJson.GetLongArray(so, "enemiesDestroyedByType", EnumMeta.EnemyTypeCount);
             return data;
         }
 

@@ -1,3 +1,5 @@
+using System;
+
 namespace Technomancer.Core
 {
     /// <summary>Runtime state of a single enemy. Instances are pooled and reused.</summary>
@@ -36,7 +38,7 @@ namespace Technomancer.Core
         public float CurrentSpeed => BaseSpeed * (1f - SlowAmount);
         public bool IsSlowed => SlowTimer > 0f && SlowAmount > 0f;
 
-        internal void Init(int id, EnemyDefinition def, float healthMultiplier, float speedMultiplier, float armorBonus, int wave)
+        internal void Init(int id, EnemyDefinition def, float healthMultiplier, float speedMultiplier, float armorBonus, int wave, float rewardMultiplier = 1f)
         {
             Id = id;
             Definition = def;
@@ -46,7 +48,7 @@ namespace Technomancer.Core
             Armor = def.armor + armorBonus;
             DamageResistance = def.damageResistance;
             Radius = def.radius;
-            CreditReward = def.creditReward;
+            CreditReward = Math.Max(1, (int)Math.Round(def.creditReward * rewardMultiplier));
             ScorePoints = def.scorePoints;
             Distance = 0f;
             SegmentHint = 0;

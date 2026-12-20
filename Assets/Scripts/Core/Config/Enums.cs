@@ -44,7 +44,7 @@ namespace Technomancer.Core
         Closest = 4,
     }
 
-    public static class EnumInfo
+    public static class EnumMeta
     {
         public const int TowerTypeCount = 6;
         public const int EnemyTypeCount = 4;

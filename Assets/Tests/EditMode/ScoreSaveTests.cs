@@ -139,7 +139,7 @@ namespace Technomancer.Tests
             Assert.AreEqual(1, d.highScores.Count);
             Assert.AreEqual(0, d.highScores[0].highestWave);
             Assert.AreEqual(0, d.statistics.totalRuns);
-            Assert.AreEqual(EnumInfo.TowerTypeCount, d.statistics.towersBuiltByType.Length);
+            Assert.AreEqual(EnumMeta.TowerTypeCount, d.statistics.towersBuiltByType.Length);
             Assert.AreEqual(2, d.statistics.towersBuiltByType[1]);
         }
 

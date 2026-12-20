@@ -165,7 +165,7 @@ namespace Technomancer.Core
         {
             type = TowerType.Laser, displayName = "Laser", role = "Sustained piercing beam",
             attackMode = AttackMode.Beam, cost = 85,
-            range = 4.7f, damage = 15f, cooldown = 8f, beamDuration = 3f, beamWidth = 0.16f, beamTickInterval = 0.1f,
+            range = 4.7f, damage = 24f, cooldown = 7.5f, beamDuration = 3.5f, beamWidth = 0.16f, beamTickInterval = 0.1f,
             armorPierce = 1f, turnSpeed = 120f, aimTolerance = 8f,
             pathA = new SpecializationDefinition
             {
@@ -189,7 +189,7 @@ namespace Technomancer.Core
         {
             type = TowerType.Sniper, displayName = "Sniper", role = "High-damage long-range attacks",
             attackMode = AttackMode.Projectile, cost = 95,
-            range = 4.9f, damage = 20f, shotsPerBurst = 6, shotInterval = 0.5f, cooldown = 5f,
+            range = 4.9f, damage = 18f, shotsPerBurst = 6, shotInterval = 0.5f, cooldown = 5f,
             projectileSpeed = 38f, projectileRadius = 0.06f, armorPierce = 2f, turnSpeed = 360f, aimTolerance = 5f,
             pathA = new SpecializationDefinition
             {

@@ -44,8 +44,8 @@ namespace Technomancer.Core
         public int WaveNumber => Waves.CurrentWave;
         public int EscapedCount { get; private set; }
 
-        public readonly int[] TowersBuiltByType = new int[EnumInfo.TowerTypeCount];
-        public readonly int[] UpgradesByType = new int[EnumInfo.TowerTypeCount];
+        public readonly int[] TowersBuiltByType = new int[EnumMeta.TowerTypeCount];
+        public readonly int[] UpgradesByType = new int[EnumMeta.TowerTypeCount];
         public int TowersBuilt { get; private set; }
 
         private readonly List<Enemy> _enemies = new List<Enemy>(256);
@@ -171,7 +171,7 @@ namespace Technomancer.Core
             if (Phase == RunPhase.Over) return;
             var def = Config.Enemy(type);
             var e = _enemyPool.Get();
-            e.Init(_nextEnemyId++, def, plan.HealthMultiplier, plan.SpeedMultiplier, plan.ArmorBonus[(int)type], plan.Number);
+            e.Init(_nextEnemyId++, def, plan.HealthMultiplier, plan.SpeedMultiplier, plan.ArmorBonus[(int)type], plan.Number, plan.RewardMultiplier);
             e.Position = Map.Road.Sample(e.Distance, ref e.SegmentHint, out var dir);
             e.Direction = dir;
             _enemies.Add(e);

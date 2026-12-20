@@ -184,9 +184,9 @@ namespace Technomancer.Core
             stats.EnsureArrays();
             stats.totalRuns++;
             stats.totalEnemiesDestroyed += s.Score.EnemiesDestroyed;
-            for (int i = 0; i < EnumInfo.EnemyTypeCount; i++) stats.enemiesDestroyedByType[i] += s.Score.KillsByType[i];
+            for (int i = 0; i < EnumMeta.EnemyTypeCount; i++) stats.enemiesDestroyedByType[i] += s.Score.KillsByType[i];
             stats.totalTowersBuilt += s.TowersBuilt;
-            for (int i = 0; i < EnumInfo.TowerTypeCount; i++)
+            for (int i = 0; i < EnumMeta.TowerTypeCount; i++)
             {
                 stats.towersBuiltByType[i] += s.TowersBuiltByType[i];
                 stats.upgradesByType[i] += s.UpgradesByType[i];
