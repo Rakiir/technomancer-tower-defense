@@ -37,6 +37,7 @@ namespace Technomancer.Game
 
         // Banner
         private UILabel _banner, _bannerSub;
+        private Color _bannerColor = Color.white;
         private float _bannerTime = 99f;
 
         private GameSession _session;
@@ -147,6 +148,7 @@ namespace Technomancer.Game
         {
             _banner.SetText(title);
             _bannerSub.SetText(sub);
+            _bannerColor = color;
             _banner.SetColor(color);
             _bannerTime = 0f;
         }
@@ -475,8 +477,7 @@ namespace Technomancer.Game
             _bannerSub.SetVisible(showBanner);
             if (showBanner)
             {
-                Color bc = _banner.T.GetComponent<TextMesh>().color;
-                _banner.SetColor(bc.WithAlpha(a));
+                _banner.SetColor(_bannerColor.WithAlpha(a));
                 _bannerSub.SetColor(C(Palette.Credits).WithAlpha(a));
             }
         }

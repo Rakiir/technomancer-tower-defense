@@ -1,0 +1,24 @@
+<svg id="s" xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="-512 -512 1024 1024">
+<defs>
+<radialGradient id="bg" cx="0" cy="0" r="720" gradientUnits="userSpaceOnUse">
+<stop offset="0" stop-color="#1b0f3a"/><stop offset="0.6" stop-color="#0a0d24"/><stop offset="1" stop-color="#050816"/></radialGradient>
+<filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="14" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<filter id="glow2" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<rect x="-512" y="-512" width="1024" height="1024" fill="url(#bg)"/>
+<g fill="none" stroke-linejoin="round">
+<circle r="400" stroke="#b45cff" stroke-width="10" filter="url(#glow2)" opacity="0.85"/>
+<circle r="370" stroke="#b45cff" stroke-width="4" stroke-dasharray="18 22" opacity="0.7"/>
+<g stroke="#b45cff" stroke-width="14" filter="url(#glow)">
+<polygon points="0,-340 294.4,170 -294.4,170"/>
+<polygon points="0,340 294.4,-170 -294.4,-170"/>
+</g>
+<circle r="190" stroke="#00f6ff" stroke-width="12" filter="url(#glow)"/>
+<polygon points="0,-150 130,-75 130,75 0,150 -130,75 -130,-75" stroke="#00f6ff" stroke-width="8" filter="url(#glow2)" opacity="0.8"/>
+</g>
+<g filter="url(#glow)">
+<rect x="-26" y="-150" width="52" height="150" fill="#00f6ff" rx="8"/>
+<circle r="70" fill="#0a0d24" stroke="#00f6ff" stroke-width="14"/>
+<circle r="22" fill="#f4f7ff"/>
+</g>
+</svg></body></html>
