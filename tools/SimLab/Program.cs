@@ -1,0 +1,134 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Text;
+using Technomancer.Core;
+
+// Usage:
+//   dotnet run -- maps <count>            mass-generate maps and print statistics
+//   dotnet run -- svg <outDir> <seeds...> write SVG previews
+static class Program
+{
+    static int Main(string[] args)
+    {
+        CultureInfo.DefaultThreadCurrentCulture = CultureInfo.InvariantCulture;
+        string cmd = args.Length > 0 ? args[0] : "maps";
+        switch (cmd)
+        {
+            case "maps": return Maps(args.Length > 1 ? int.Parse(args[1]) : 2000);
+            case "svg": return Svg(args[1], args.Skip(2).Select(int.Parse).ToArray());
+            case "sim": return Sim.Run(args.Skip(1).ToArray());
+            case "cand": return Cand(args[1], int.Parse(args[2]), int.Parse(args[3]));
+            default: Console.WriteLine("unknown command"); return 1;
+        }
+    }
+
+    static int Maps(int count)
+    {
+        var cfg = DefaultGameConfig.Create();
+        var gen = new MapGenerator(cfg.map);
+        var patterns = new Dictionary<string, int>();
+        var failures = new Dictionary<string, int>();
+        int fallback = 0; long attempts = 0; float minBuild = 1, minLen = 999, maxLen = 0; int minSpots = 9999;
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        // Also gather failure reasons of rejected candidates.
+        for (int seed = 1; seed <= count; seed++)
+        {
+            var m = gen.Generate(seed);
+            var v = MapValidator.Validate(m, cfg.map);
+            if (!v.IsValid) { Console.WriteLine($"INVALID FINAL seed {seed}: {v}"); return 2; }
+            if (m.UsedFallback) fallback++;
+            attempts += m.Attempt + 1;
+            patterns[m.PatternName] = patterns.GetValueOrDefault(m.PatternName) + 1;
+            minBuild = Math.Min(minBuild, m.BuildableFraction);
+            minLen = Math.Min(minLen, m.OnFieldLength); maxLen = Math.Max(maxLen, m.OnFieldLength);
+            minSpots = Math.Min(minSpots, m.UsefulBuildSpots);
+        }
+        sw.Stop();
+        // Candidate rejection reasons per pattern
+        var rng = new Rng(99);
+        var rejectByPattern = new Dictionary<string, int>();
+        for (int i = 0; i < 3000; i++)
+        {
+            int pi = i % 6;
+            var c = gen.BuildCandidate(pi, Rng.Derive(i, 5), i, 0);
+            var v = MapValidator.Validate(c, cfg.map);
+            if (!v.IsValid)
+            {
+                rejectByPattern[c.PatternName] = rejectByPattern.GetValueOrDefault(c.PatternName) + 1;
+                foreach (var e in v.Errors)
+                {
+                    string key = c.PatternName + ": " + new string(e.TakeWhile(ch => !char.IsDigit(ch) && ch != '(').ToArray()).Trim();
+                    failures[key] = failures.GetValueOrDefault(key) + 1;
+                }
+            }
+        }
+        Console.WriteLine($"maps={count} fallback={fallback} avgAttempts={(double)attempts / count:0.00} time={sw.ElapsedMilliseconds}ms ({sw.ElapsedMilliseconds / (double)count:0.0}ms/map)");
+        Console.WriteLine($"minBuildable={minBuild:0.00} minUsefulSpots={minSpots} length=[{minLen:0.0},{maxLen:0.0}]");
+        foreach (var kv in patterns.OrderBy(k => k.Key)) Console.WriteLine($"  pattern {kv.Key}: {kv.Value}");
+        Console.WriteLine("candidate rejection rate per pattern (of 500):");
+        foreach (var kv in rejectByPattern.OrderBy(k => k.Key)) Console.WriteLine($"  {kv.Key}: {kv.Value}");
+        foreach (var kv in failures.OrderByDescending(k => k.Value).Take(25)) Console.WriteLine($"  {kv.Value,5}  {kv.Key}");
+        return 0;
+    }
+
+    static int Cand(string outDir, int pattern, int n)
+    {
+        Directory.CreateDirectory(outDir);
+        var cfg = DefaultGameConfig.Create();
+        var gen = new MapGenerator(cfg.map);
+        for (int i = 0; i < n; i++)
+        {
+            var c = gen.BuildCandidate(pattern, Rng.Derive(i, 5), i, 0);
+            var v = MapValidator.Validate(c, cfg.map);
+            Console.WriteLine($"{i}: {v}");
+            File.WriteAllText(Path.Combine(outDir, $"cand_{pattern}_{i}.svg"), RenderSvg(c, cfg, null));
+        }
+        return 0;
+    }
+
+    public static string F(float v) => v.ToString("0.###", CultureInfo.InvariantCulture);
+
+    static int Svg(string outDir, int[] seeds)
+    {
+        Directory.CreateDirectory(outDir);
+        var cfg = DefaultGameConfig.Create();
+        var gen = new MapGenerator(cfg.map);
+        foreach (int seed in seeds)
+        {
+            var m = gen.Generate(seed);
+            File.WriteAllText(Path.Combine(outDir, $"map_{seed}.svg"), RenderSvg(m, cfg, null));
+        }
+        return 0;
+    }
+
+    public static string RenderSvg(MapData m, GameConfig cfg, GameSession session)
+    {
+        const float s = 40f;
+        float W = m.Field.Width * s, H = m.Field.Height * s;
+        var sb = new StringBuilder();
+        sb.Append($"<svg xmlns='http://www.w3.org/2000/svg' width='{F(W)}' height='{F(H + 30)}' viewBox='0 0 {F(W)} {F(H + 30)}'>");
+        sb.Append($"<rect width='{F(W)}' height='{F(H + 30)}' fill='#070a1a'/>");
+        // Buildable cells
+        var rules = new PlacementRules(m, cfg.map);
+        for (float y = 0.125f; y < m.Field.Height; y += 0.25f)
+            for (float x = 0.125f; x < m.Field.Width; x += 0.25f)
+                if (rules.IsTerrainBuildable(new Vec2(x, y)))
+                    sb.Append($"<rect x='{F((x - 0.125f) * s)}' y='{F((m.Field.Height - y - 0.125f) * s)}' width='{F(0.25f * s)}' height='{F(0.25f * s)}' fill='#1d2550'/>");
+        var pts = string.Join(" ", m.Road.Points.Select(p => $"{F(p.x * s)},{F((m.Field.Height - p.y) * s)}"));
+        sb.Append($"<polyline points='{pts}' fill='none' stroke='#2a1846' stroke-width='{F(cfg.map.roadWidth * s)}' stroke-linejoin='round'/>");
+        sb.Append($"<polyline points='{pts}' fill='none' stroke='#b05cff' stroke-width='2'/>");
+        sb.Append($"<circle cx='{F(m.Entrance.x * s)}' cy='{F((m.Field.Height - m.Entrance.y) * s)}' r='{F(cfg.map.portalRadius * s)}' fill='none' stroke='#3cffb4' stroke-width='3'/>");
+        sb.Append($"<circle cx='{F(m.Exit.x * s)}' cy='{F((m.Field.Height - m.Exit.y) * s)}' r='{F(cfg.map.portalRadius * s)}' fill='none' stroke='#ff1f4b' stroke-width='3'/>");
+        if (session != null)
+        {
+            foreach (var t in session.Towers)
+                sb.Append($"<circle cx='{F(t.Position.x * s)}' cy='{F((m.Field.Height - t.Position.y) * s)}' r='{F(cfg.map.towerRadius * s)}' fill='#00f6ff' opacity='0.8'/>");
+        }
+        sb.Append($"<text x='6' y='{F(H + 20)}' fill='white' font-family='monospace' font-size='14'>seed {m.Seed} {m.PatternName} len {m.OnFieldLength:0.0} turns {m.TurnCount} build {m.BuildableFraction:0.00} spots {m.UsefulBuildSpots}{(m.UsedFallback ? " FALLBACK" : "")}</text>");
+        sb.Append("</svg>");
+        return sb.ToString();
+    }
+}

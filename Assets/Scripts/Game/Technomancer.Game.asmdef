@@ -1,0 +1,16 @@
+{
+    "name": "Technomancer.Game",
+    "rootNamespace": "Technomancer.Game",
+    "references": [
+        "Technomancer.Core"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

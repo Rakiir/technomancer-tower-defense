@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  core-tests:
+    name: Core tests and Unity compile check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Run gameplay tests (NUnit, engine-independent core)
+        run: dotnet test Tests/Technomancer.Core.Tests -c Release
+      - name: Compile Unity layer against Unity reference assemblies
+        run: dotnet build Tests/UnityCompileCheck -c Release
+      - name: Validate 2,000 procedural maps
+        run: dotnet run --project tools/SimLab -c Release -- maps 2000
+
+  android-build:
+    name: Android build (Unity)
+    runs-on: ubuntu-latest
+    needs: core-tests
+    # Requires a Unity license; see README "Continuous integration".
+    if: ${{ github.event_name == 'push' && vars.UNITY_BUILD_ENABLED == 'true' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: Library
+          key: Library-Android-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
+          restore-keys: Library-Android-
+      - uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          targetPlatform: Android
+          buildMethod: Technomancer.EditorTools.BuildScript.BuildAndroid
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TechnomancerTD-Android
+          path: Builds/Android

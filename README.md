@@ -1,0 +1,133 @@
+# Technomancer Tower Defense
+
+A minimalist, single-player, portrait tower defense game for Android, built in Unity 2D.
+Neon "technomancy" visuals (glowing geometry, summoning circles, sacred-geometry emblems),
+procedurally generated roads, six towers with branching upgrades, and endless waves.
+
+![App icon](Assets/Art/AppIcon.png)
+
+## Player promise
+
+Technomancer Tower Defense is free and open source, and it will stay that way:
+
+- No advertisements, no microtransactions, no premium currencies
+- No accounts, no online services, no analytics or tracking
+- No energy systems or playtime limits
+- Works fully offline. The Android build does not request the internet permission.
+- Your progress (high scores, statistics, settings) is a local file you own
+
+## How to play
+
+Enemies enter through the summoning portal and follow the road to the exit core. Each one that escapes
+costs a life. You start with 20 lives, and the run ends when they run out. Waves are endless. Survive as long as you can
+and chase a place on your local top 10.
+
+- **Build:** tap a tower in the bottom tray, then tap a spot beside the road. The ghost turns red where
+  you can't build. Tap the ghost again or press BUILD to place it.
+- **Inspect / upgrade / sell:** tap a tower. Level 2 asks you to choose one of two specializations. That
+  choice is permanent for the tower, and Level 3 enhances it. Tap an upgrade to preview its stats before you buy.
+  Selling refunds 70% of everything invested.
+- **Targeting:** cycle a tower between First, Last, Strongest, Weakest and Closest.
+- **Waves:** start the next wave early for bonus credits and score. Use 1×/2×/3× speed and pause any time.
+- **Back button:** cancels placement, deselects, pauses, or backs out of menus.
+
+| Tower | Role | Specializations |
+|---|---|---|
+| Railgun (cyan) | Heavy precision shots | Penetrator / Overcharger |
+| Machine Gun (lime) | Rapid sustained fire | Accelerator / Overpressure |
+| Burst (cobalt) | Short-range 3-shot explosive bursts | Fragmentation / Concentration |
+| Thumper (aqua) | Close-range radial shockwaves | Resonance / Disruption |
+| Laser (electric blue) | Long piercing beam with a long recharge | Amplification / Diffraction |
+| Sniper (violet) | Long-range bursts of high-damage shots | Executioner / Ballistic |
+
+Enemies: Standard (yellow), Scout (fast, magenta), Tank (huge health, crimson, from wave 4) and
+Armored (resists small hits, orange, from wave 8).
+
+## Building the game
+
+Requirements: **Unity 2022.3 LTS** with the **Android Build Support** module (OpenJDK, SDK and NDK).
+
+1. Clone the repository and open the folder in Unity Hub (`Add project from disk`).
+2. On first open the project configures itself (`Assets/Scripts/Editor/ProjectSetup.cs`). It creates
+   `Assets/Scenes/Main.unity`, generates the ScriptableObject config assets in `Assets/Resources/Config`, and
+   applies the Android player settings (name, package id, portrait lock, IL2CPP ARMv7+ARM64, icon, splash,
+   analytics and crash reporting off). You can re-run it from **Technomancer → Apply Project Settings**.
+3. Press Play in the editor to play with the mouse, or switch the platform to Android and use
+   **Technomancer → Build Android APK** (or **Build Android App Bundle**).
+
+Command-line build:
+
+```sh
+Unity -batchmode -quit -projectPath . \
+  -executeMethod Technomancer.EditorTools.BuildScript.BuildAndroid
+```
+
+| Variable | Purpose |
+|---|---|
+| `TTD_BUILD_AAB=1` | Build an `.aab` instead of an `.apk` |
+| `TTD_BUILD_OUTPUT` | Output path (default `Builds/Android/TechnomancerTD-<version>.apk`) |
+| `TTD_VERSION`, `TTD_VERSION_CODE` | Override version name and integer version code |
+| `TTD_KEYSTORE_PATH`, `TTD_KEYSTORE_PASS`, `TTD_KEYALIAS_NAME`, `TTD_KEYALIAS_PASS` | Release signing. Without these, the build uses the debug key. |
+
+## Testing
+
+The gameplay simulation is an engine-independent C# library (`Assets/Scripts/Core`), so its tests run with
+plain .NET as well as inside Unity's Test Runner (EditMode).
+
+```sh
+dotnet test Tests/Technomancer.Core.Tests          # 83 NUnit tests (maps, combat, upgrades, waves, saves, flow, audio)
+dotnet build Tests/UnityCompileCheck               # compiles the Unity layer against Unity reference assemblies
+dotnet run --project tools/SimLab -- maps 2000     # generates and validates 2,000 procedural maps
+dotnet run --project tools/SimLab -- sim 6 mixed   # headless bot plays full runs for balance checks
+dotnet run --project tools/SimLab -- svg out 1 2 3 # SVG previews of the maps for seeds 1, 2 and 3
+```
+
+In Unity: **Window → General → Test Runner → EditMode → Run All**.
+
+### Continuous integration
+
+`.github/workflows/ci.yml` runs the .NET tests, the Unity compile check and map validation on every push.
+An optional Android build job uses [GameCI](https://game.ci). To turn it on, add the `UNITY_LICENSE`, `UNITY_EMAIL` and
+`UNITY_PASSWORD` repository secrets and set the repository variable `UNITY_BUILD_ENABLED` to `true`.
+
+## Tuning
+
+Every gameplay number is data, not code:
+
+- In Unity, edit the assets in `Assets/Resources/Config` (one per tower and enemy, plus `Waves` and `Balance`).
+  Use **Technomancer → Validate Config Assets** to check them. Invalid or missing assets fall back to the
+  built-in defaults with a console error, so a bad edit can never break the game.
+- The built-in defaults live in `Assets/Scripts/Core/Config/DefaultGameConfig.cs` and `Settings.cs`.
+  Regenerate the assets from them with **Technomancer → Generate Default Config Assets**.
+
+## Project layout
+
+```
+Assets/Scripts/Core      Engine-independent simulation (no UnityEngine references)
+  Map/                   Hybrid procedural road generation, validation, placement rules
+  Combat/                Enemies, towers, projectiles, targeting, damage
+  Economy/ Waves/        Credits, upgrades, endless budget-based wave generation
+  Scoring/ Save/         Score, local top 10, statistics, checksummed save file
+  Session/ State/        Run simulation, game flow, state machine
+  Audio/ Visual/         Procedural music & SFX synthesis, palette, vector shapes
+Assets/Scripts/Game      Unity presentation: rendering, effects, audio playback, input, UI screens
+Assets/Scripts/Editor    Project setup, config asset generation, build script
+Assets/Tests/EditMode    NUnit tests (also run by Tests/Technomancer.Core.Tests)
+Assets/Resources         Shaders, fonts
+tools/SimLab             Map validation, map previews and balance bot
+docs/                    Architecture notes, phase reports
+```
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the design and [docs/PHASE_REPORTS.md](docs/PHASE_REPORTS.md)
+for the development reports and known issues.
+
+## Versioning
+
+[Semantic versioning](https://semver.org). The version name lives in `ProjectSetup.Version` (or `TTD_VERSION`),
+and the Android version code must increase with each release. Changes are listed in [CHANGELOG.md](CHANGELOG.md).
+
+## License
+
+Code and art: [GNU GPL v3.0](LICENSE).
+Fonts: [Orbitron](Assets/Resources/Fonts/OFL-Orbitron.txt) and [Rajdhani](Assets/Resources/Fonts/OFL-Rajdhani.txt),
+both under the SIL Open Font License 1.1. All music and sound effects are synthesized at runtime by the game's own code.
