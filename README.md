@@ -8,6 +8,34 @@ procedurally generated roads, six towers with branching upgrades, and endless wa
 
 ![App icon](Assets/Art/AppIcon.png)
 
+## Screenshots
+
+<table>
+  <tr>
+    <td align="center"><a href="docs/screenshots/late-battle.png"><img src="docs/screenshots/late-battle.png" alt="Wave 21 with all six towers and all four enemy types on the field" width="240"></a><br>Late battle</td>
+    <td align="center"><a href="docs/screenshots/early-battle.png"><img src="docs/screenshots/early-battle.png" alt="Wave 11 with a laser beam hitting a column of tanks" width="240"></a><br>Laser firing</td>
+    <td align="center"><a href="docs/screenshots/build.png"><img src="docs/screenshots/build.png" alt="The build bar with all six towers before wave 1" width="240"></a><br>Build bar</td>
+  </tr>
+  <tr>
+    <td align="center"><a href="docs/screenshots/place-tower.png"><img src="docs/screenshots/place-tower.png" alt="Placing a Sniper, with its range ring and the no-build zone around the road" width="240"></a><br>Placing a tower</td>
+    <td align="center"><a href="docs/screenshots/upgrade.png"><img src="docs/screenshots/upgrade.png" alt="A selected Railgun with its two specializations" width="240"></a><br>Choosing an upgrade</td>
+    <td align="center"><a href="docs/screenshots/pause.png"><img src="docs/screenshots/pause.png" alt="Pause menu" width="240"></a><br>Pause menu</td>
+  </tr>
+  <tr>
+    <td align="center"><a href="docs/screenshots/main-menu.png"><img src="docs/screenshots/main-menu.png" alt="Main menu" width="240"></a><br>Main menu</td>
+    <td align="center"><a href="docs/screenshots/confirm.png"><img src="docs/screenshots/confirm.png" alt="Restart confirmation dialog" width="240"></a><br>Restart confirmation</td>
+    <td align="center"><a href="docs/screenshots/game-over.png"><img src="docs/screenshots/game-over.png" alt="Game over summary" width="240"></a><br>Game over</td>
+  </tr>
+  <tr>
+    <td align="center"><a href="docs/screenshots/high-scores.png"><img src="docs/screenshots/high-scores.png" alt="Local top 10" width="240"></a><br>High scores</td>
+    <td align="center"><a href="docs/screenshots/statistics.png"><img src="docs/screenshots/statistics.png" alt="Lifetime statistics" width="240"></a><br>Statistics</td>
+    <td align="center"><a href="docs/screenshots/settings.png"><img src="docs/screenshots/settings.png" alt="Settings" width="240"></a><br>Settings</td>
+  </tr>
+</table>
+
+These images come from the game's own code running with a stand-in renderer outside Unity, so small details such as
+text edges and particles may differ on a device.
+
 ## Player promise
 
 Technomancer Tower Defense is free and open source, and it will stay that way:
@@ -33,17 +61,21 @@ and chase a place on your local top 10.
 - **Waves:** start the next wave early for bonus credits and score. Use 1×/2×/3× speed and pause any time.
 - **Back button:** cancels placement, deselects, pauses, or backs out of menus.
 
-| Tower | Role | Specializations |
-|---|---|---|
-| Railgun (cyan) | Heavy precision shots | Penetrator / Overcharger |
-| Machine Gun (lime) | Rapid sustained fire | Accelerator / Overpressure |
-| Burst (cobalt) | Short-range 3-shot explosive bursts | Fragmentation / Concentration |
-| Thumper (aqua) | Close-range radial shockwaves | Resonance / Disruption |
-| Laser (electric blue) | Long piercing beam with a long recharge | Amplification / Diffraction |
-| Sniper (violet) | Long-range bursts of high-damage shots | Executioner / Ballistic |
+| | Tower | Role | Specializations (shown at level 3) |
+|---|---|---|---|
+| <img src="docs/screenshots/tower-railgun-base.png" alt="Railgun" width="72"> | Railgun (cyan) | Heavy precision shots | <img src="docs/screenshots/tower-railgun-a.png" alt="Railgun Penetrator" width="72"> <img src="docs/screenshots/tower-railgun-b.png" alt="Railgun Overcharger" width="72"><br>Penetrator / Overcharger |
+| <img src="docs/screenshots/tower-machine-gun-base.png" alt="Machine Gun" width="72"> | Machine Gun (lime) | Rapid sustained fire | <img src="docs/screenshots/tower-machine-gun-a.png" alt="Machine Gun Accelerator" width="72"> <img src="docs/screenshots/tower-machine-gun-b.png" alt="Machine Gun Overpressure" width="72"><br>Accelerator / Overpressure |
+| <img src="docs/screenshots/tower-burst-base.png" alt="Burst" width="72"> | Burst (cobalt) | Short-range 3-shot explosive bursts | <img src="docs/screenshots/tower-burst-a.png" alt="Burst Fragmentation" width="72"> <img src="docs/screenshots/tower-burst-b.png" alt="Burst Concentration" width="72"><br>Fragmentation / Concentration |
+| <img src="docs/screenshots/tower-thumper-base.png" alt="Thumper" width="72"> | Thumper (aqua) | Close-range radial shockwaves | <img src="docs/screenshots/tower-thumper-a.png" alt="Thumper Resonance" width="72"> <img src="docs/screenshots/tower-thumper-b.png" alt="Thumper Disruption" width="72"><br>Resonance / Disruption |
+| <img src="docs/screenshots/tower-laser-base.png" alt="Laser" width="72"> | Laser (electric blue) | Long piercing beam with a long recharge | <img src="docs/screenshots/tower-laser-a.png" alt="Laser Amplification" width="72"> <img src="docs/screenshots/tower-laser-b.png" alt="Laser Diffraction" width="72"><br>Amplification / Diffraction |
+| <img src="docs/screenshots/tower-sniper-base.png" alt="Sniper" width="72"> | Sniper (violet) | Long-range bursts of high-damage shots | <img src="docs/screenshots/tower-sniper-a.png" alt="Sniper Executioner" width="72"> <img src="docs/screenshots/tower-sniper-b.png" alt="Sniper Ballistic" width="72"><br>Executioner / Ballistic |
 
-Enemies: Standard (yellow), Scout (fast, magenta), Tank (huge health, crimson, from wave 4) and
-Armored (resists small hits, orange, from wave 8).
+| | Enemy | Traits | First wave |
+|---|---|---|---|
+| <img src="docs/screenshots/enemy-standard.png" alt="Standard" width="72"> | Standard (yellow) | Balanced speed and health | 1 |
+| <img src="docs/screenshots/enemy-scout.png" alt="Scout" width="72"> | Scout (magenta) | Fast, low health | 1 |
+| <img src="docs/screenshots/enemy-tank.png" alt="Tank" width="72"> | Tank (crimson) | Slow, huge health | 4 |
+| <img src="docs/screenshots/enemy-armored.png" alt="Armored" width="72"> | Armored (orange) | Resists small hits | 8 |
 
 ## Building the game
 
@@ -149,7 +181,7 @@ Assets/Scripts/Editor    Project setup, config asset generation, build script
 Assets/Tests/EditMode    NUnit tests (also run by Tests/Technomancer.Core.Tests)
 Assets/Resources         Shaders, fonts
 tools/SimLab             Map validation, map previews and balance bot
-docs/                    Architecture notes, phase reports
+docs/                    Architecture notes, phase reports, screenshots
 ```
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the design and [docs/PHASE_REPORTS.md](docs/PHASE_REPORTS.md)
