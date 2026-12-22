@@ -78,18 +78,20 @@ namespace Technomancer.Core
             if (map.TurnCount < s.minTurns) result.Errors.Add("Too few turns: " + map.TurnCount);
             if (map.TurnCount > s.maxTurns) result.Errors.Add("Too many turns: " + map.TurnCount);
 
-            // Corners: only turns of 15, 30, 45, 60, 75 or 90 degrees.
+            // Corners: all of them turn by the map's own angle.
+            if (Array.IndexOf(RoadShaper.TurnAngles, map.TurnAngle) < 0) result.Errors.Add("Turn angle not allowed: " + map.TurnAngle);
             var pts = map.Waypoints;
             for (int i = 1; i < pts.Count - 1; i++)
             {
                 float turn = RoadShaper.TurnAt(pts, i);
-                if (RoadShaper.IsAllowedTurn(turn)) continue;
-                result.Errors.Add("Turn angle not allowed: " + turn.ToString("0.0"));
+                if (RoadShaper.IsTurnOf(turn, map.TurnAngle)) continue;
+                result.Errors.Add("Turn differs from the map angle: " + turn.ToString("0.0"));
                 break;
             }
+            float minLeg = RoadShaper.MinLeg(map.TurnAngle, s);
             for (int i = 0; i < pts.Count - 1; i++)
             {
-                if (Vec2.Distance(pts[i], pts[i + 1]) >= s.minLegLength - 1e-3f) continue;
+                if (Vec2.Distance(pts[i], pts[i + 1]) >= minLeg - 1e-3f) continue;
                 result.Errors.Add("Leg too short near " + pts[i]);
                 break;
             }
@@ -98,7 +100,7 @@ namespace Technomancer.Core
             if (map.CrossingCount > s.maxCrossings) result.Errors.Add("Too many crossings: " + map.CrossingCount);
             bool clash = false;
             for (int i = 0; i < pts.Count - 1 && !clash; i++)
-                for (int j = i + 2; j < pts.Count - 1 && !clash; j++)
+                for (int j = i + RoadShaper.SeparateFrom(map.TurnAngle); j < pts.Count - 1 && !clash; j++)
                     clash = !RoadShaper.LegsCompatible(pts[i], pts[i + 1], pts[j], pts[j + 1], s, out _);
             if (clash) result.Errors.Add("Road sections too close together");
 

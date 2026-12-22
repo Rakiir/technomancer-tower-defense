@@ -20,15 +20,13 @@ namespace Technomancer.Core
         public bool Contains(Vec2 p) => p.x >= -1e-3f && p.y >= -1e-3f && p.x <= w + 1e-3f && p.y <= h + 1e-3f;
     }
 
-    /// <summary>A road layout as a chain of straight legs. Leg headings are multiples of 15 degrees.</summary>
+    /// <summary>A road layout as a chain of straight legs. All corners turn by the same angle.</summary>
     public sealed class PatternResult
     {
         public string name;
         public List<Vec2> waypoints = new List<Vec2>();
         /// <summary>True when the exit is an interior "core" rather than an edge.</summary>
         public bool exitIsInterior;
-        /// <summary>Whether the layout tolerates being transposed (x/y swapped).</summary>
-        public bool allowTranspose = true;
 
         private Vec2 Last => waypoints[waypoints.Count - 1];
 
@@ -49,245 +47,245 @@ namespace Technomancer.Core
     }
 
     /// <summary>
-    /// Step 1 of the hybrid generator: road layouts with randomised proportions. Every road enters from the
-    /// top; the generator mirrors and transposes the result. Corners may be sharper than 90 degrees here,
-    /// because the generator splits those into two. A factory returns null when its random choices do not fit.
+    /// Step 1 of the hybrid generator. A pattern decides in which direction the road turns at each corner;
+    /// all corners share one turn angle. Leg lengths are then drawn at random until the road fits the field.
+    /// Every road enters from the top; the generator mirrors and transposes the result.
     /// </summary>
     public static class RoadPatterns
     {
         private const float Right = 0f, Up = 90f, Left = 180f, Down = -90f;
 
-        public static readonly string[] Names = { "Serpentine", "Zigzag", "Spiral", "Sweep", "Staircase", "Loop", "Weave" };
+        public static readonly string[] Names = { "Serpentine", "Spiral", "Staircase", "Loop", "Weave" };
 
-        public static PatternResult Create(int index, Rng rng, PatternCanvas c, MapSettings s)
+        /// <summary>The corners of a road before its leg lengths are known.</summary>
+        private sealed class Plan
         {
-            // Proportions are drawn independently, so some draws do not fit; try a few more.
-            for (int tries = 0; tries < 60; tries++)
+            public string name;
+            /// <summary>One entry per corner: +1 turns left, -1 turns right.</summary>
+            public readonly List<int> turns = new List<int>();
+            /// <summary>Whether the leg after each corner is a long run rather than a short part of a bend.</summary>
+            public readonly List<bool> runs = new List<bool>();
+            /// <summary>Range of the run length, as a fraction of the field width.</summary>
+            public float runMin = 0.35f, runMax = 0.9f;
+            public bool mustCross;
+            /// <summary>Draw every leg length independently instead of keeping bends and runs regular.</summary>
+            public bool irregular;
+
+            public Plan Bend(int count, int side)
             {
-                PatternResult p = CreateOnce(index, rng, c, s);
+                for (int i = 0; i < count; i++) { turns.Add(side); runs.Add(i == count - 1); }
+                return this;
+            }
+        }
+
+        /// <summary>
+        /// Draws a pattern with the given turn angle. Null when the pattern does not exist for this angle and
+        /// turn range, or when no fitting road was found.
+        /// </summary>
+        public static PatternResult Create(int index, int angle, Rng rng, PatternCanvas c, MapSettings s)
+        {
+            for (int tries = 0; tries < 150; tries++)
+            {
+                PatternResult p;
+                if (index == 1) p = Spiral(angle, rng, c, s);
+                else
+                {
+                    Plan plan = CreatePlan(index, angle, rng, s);
+                    p = plan == null ? null : Draw(plan, angle, rng, c, s);
+                }
                 if (p != null) return p;
             }
             return null;
         }
 
-        private static PatternResult CreateOnce(int index, Rng rng, PatternCanvas c, MapSettings s)
+        private static Plan CreatePlan(int index, int angle, Rng rng, MapSettings s)
         {
             switch (index)
             {
-                case 0: return Serpentine(rng, c, s);
-                case 1: return Zigzag(rng, c, s);
-                case 2: return Spiral(rng, c);
-                case 3: return Sweep(rng, c, s);
-                case 4: return Staircase(rng, c, s);
-                case 5: return Loop(rng, c);
-                default: return Weave(rng, c, s);
+                case 0: return Serpentine(angle, rng, s);
+                case 2: return Staircase(angle, rng, s);
+                case 3: return Loop(angle, rng, s);
+                default: return Weave(rng, s);
             }
         }
 
-        /// <summary>S-curves: level or gently sloped runs connected by U-turns.</summary>
-        public static PatternResult Serpentine(Rng rng, PatternCanvas c, MapSettings s)
+        /// <summary>Runs across the field, joined by bends. The runs are level or descend at up to 45 degrees.</summary>
+        private static Plan Serpentine(int angle, Rng rng, MapSettings s)
         {
-            var p = new PatternResult { name = "Serpentine" };
-            int rows = rng.Range(3, 6);
-            float left = rng.Range(0f, 0.12f) * c.w, right = rng.Range(0.88f, 1f) * c.w;
-            var slopes = new float[rows];
-            float runDrop = 0f;
-            for (int r = 0; r < rows; r++)
-            {
-                slopes[r] = rng.Chance(0.35f) ? 15f : 0f;
-                runDrop += (right - left) * (float)Math.Tan(slopes[r] * MathUtil.Deg2Rad);
-            }
-            float top = rng.Range(0.88f, 0.96f) * c.h, bottom = rng.Range(0.04f, 0.12f) * c.h;
-            float gap = (top - bottom - runDrop) / (rows - 1);
-            if (gap < s.minLegLength) return null;
+            // A quarter bend takes the road from straight down to a run; a full bend reverses the run.
+            int quarter = rng.Range(1, 90 / angle + 1);
+            int slope = 90 - quarter * angle;
+            if (slope > 45) return null;
+            int count = rng.Range(s.minTurns, s.maxTurns + 1);
+            count -= count % quarter;
+            if (count < s.minTurns || count < 3 * quarter) return null;
 
-            p.Start(left, c.h + c.outside).ToY(Down, top);
-            for (int r = 0; r < rows; r++)
+            var p = new Plan { name = "Serpentine" };
+            // Sloped runs are longer for the same width.
+            float stretch = 1f / (float)Math.Cos(slope * MathUtil.Deg2Rad);
+            p.runMin *= stretch; p.runMax *= stretch;
+            p.Bend(quarter, 1);
+            int side = -1;
+            while (count - p.turns.Count >= 2 * quarter)
             {
-                bool toRight = r % 2 == 0;
-                bool last = r == rows - 1;
-                float heading = toRight ? -slopes[r] : -180f + slopes[r];
-                if (last && slopes[r] == 0f && rng.Chance(0.5f))
-                    return p.ToX(heading, toRight ? c.w + c.outside : -c.outside); // leave through the side
-                p.ToX(heading, toRight ? right : left);
-                if (!last) p.Forward(Down, gap);
+                p.Bend(2 * quarter, side);
+                side = -side;
             }
-            return p.ToY(Down, -c.outside);
+            // What is left over turns the last run back down.
+            if (p.turns.Count < count) p.Bend(quarter, side);
+            return p;
         }
 
-        /// <summary>Diagonal zigzag descending the field.</summary>
-        public static PatternResult Zigzag(Rng rng, PatternCanvas c, MapSettings s)
+        /// <summary>Steps down the field, changing sides now and then.</summary>
+        private static Plan Staircase(int angle, Rng rng, MapSettings s)
         {
-            var p = new PatternResult { name = "Zigzag", allowTranspose = false };
-            int legs = rng.Range(3, 6);
-            float y = rng.Range(0.88f, 0.96f) * c.h;
-            float x = rng.Range(0f, 0.15f) * c.w;
-            p.Start(x, c.h + c.outside).ToY(Down, y);
-            for (int i = 0; i < legs; i++)
+            if (angle < 60) return null; // shallow steps are just a straight road
+            int count = rng.Range(s.minTurns, s.maxTurns + 1) & ~1;
+            if (count < s.minTurns) return null;
+            var p = new Plan { name = "Staircase", runMin = 0.2f, runMax = 0.55f };
+            int side = 1, sameSide = rng.Range(1, 4);
+            while (p.turns.Count < count)
             {
-                bool toRight = i % 2 == 0;
-                float slope = 15f * rng.Range(1, 4);
-                float inset = rng.Range(0f, 0.18f) * c.w;
-                p.ToX(toRight ? -slope : -180f + slope, toRight ? c.w - inset : inset);
+                p.turns.Add(side); p.runs.Add(true);
+                p.turns.Add(-side); p.runs.Add(false);
+                if (--sameSide > 0) continue;
+                side = -side;
+                sameSide = rng.Range(1, 4);
             }
-            float end = p.waypoints[p.waypoints.Count - 1].y;
-            if (end < 0f || end > 0.25f * c.h) return null;
-            return p.ToY(Down, -c.outside);
+            return p;
         }
 
-        /// <summary>Rectangular inward spiral that ends at an interior core.</summary>
-        public static PatternResult Spiral(Rng rng, PatternCanvas c)
+        /// <summary>The road circles round and crosses itself, then wanders on to an edge.</summary>
+        private static Plan Loop(int angle, Rng rng, MapSettings s)
         {
-            var p = new PatternResult { name = "Spiral", exitIsInterior = true, allowTranspose = false };
-            float l = rng.Range(0f, 0.05f) * c.w, r = rng.Range(0.95f, 1f) * c.w;
-            float b = rng.Range(0f, 0.05f) * c.h, t = rng.Range(0.9f, 0.97f) * c.h;
-            float gx = rng.Range(0.19f, 0.25f) * c.w, gy = rng.Range(0.14f, 0.2f) * c.h;
-            p.Start(l, c.h + c.outside).ToY(Down, b).ToX(Right, r).ToY(Up, t).ToX(Left, l + gx).ToY(Down, b + gy).ToX(Right, r - gx);
-            float inner = t - gy;
-            p.ToY(Up, inner).ToX(Left, l + 2f * gx);
-            return p.ToY(Down, MathUtil.Lerp(b + 2f * gy, inner - 1.5f, rng.NextFloat()));
-        }
-
-        /// <summary>A few large bends, each made of many shallow turns.</summary>
-        public static PatternResult Sweep(Rng rng, PatternCanvas c, MapSettings s)
-        {
-            var p = new PatternResult { name = "Sweep", allowTranspose = false };
-            int bends = rng.Range(2, 4);
-            float step = bends == 2 ? 30f : 45f;
-            float slope = 15f * rng.Range(0, 2);
-            p.Start(0f, c.h + c.outside).ToY(Down, rng.Range(0.9f, 0.98f) * c.h);
-            float heading = Down;
-            for (int i = 0; i <= bends; i++)
+            int count = rng.Range(s.minTurns, s.maxTurns + 1);
+            int circle = rng.Range((225 + angle - 1) / angle, 300 / angle + 1);
+            if (circle > count) return null;
+            var p = new Plan { name = "Loop", mustCross = true, irregular = angle >= 60 };
+            p.Bend(circle, 1);
+            int side = -1;
+            while (p.turns.Count < count)
             {
-                // Turn step by step until the road runs across the field.
-                float across = i % 2 == 0 ? -slope : -180f + slope;
-                float side = i % 2 == 0 ? 1f : -1f;
-                while (Math.Abs(across - heading) > step + 0.1f)
+                p.Bend(Math.Min(count - p.turns.Count, rng.Range(1, 180 / angle + 1)), side);
+                side = -side;
+            }
+            return p;
+        }
+
+        /// <summary>A free-form road that crosses itself at least once.</summary>
+        private static Plan Weave(Rng rng, MapSettings s)
+        {
+            var p = new Plan { name = "Weave", mustCross = true, irregular = true };
+            int count = rng.Range(s.minTurns, s.maxTurns + 1), side = 1;
+            for (int i = 0; i < count; i++)
+            {
+                // Mostly keep curving the same way, which produces loops rather than jitter.
+                if (i > 0 && rng.Chance(0.28f)) side = -side;
+                p.turns.Add(side);
+                p.runs.Add(false);
+            }
+            return p;
+        }
+
+        /// <summary>Chooses leg lengths for a plan, checking each leg against the road so far.</summary>
+        private static PatternResult Draw(Plan plan, int angle, Rng rng, PatternCanvas c, MapSettings s)
+        {
+            var p = new PatternResult { name = plan.name };
+            var pts = p.waypoints;
+            float run = rng.Range(plan.runMin, plan.runMax) * c.w;
+            float minLeg = RoadShaper.MinLeg(angle, s);
+            float bend = minLeg * rng.Range(1f, 3.5f);
+            float heading = Down, minX = 0f, maxX = 0f;
+            int crossings = 0;
+            // The sideways position is still open: only the width of the road matters until it is complete.
+            p.Start(0f, c.h + c.outside).ToY(Down, rng.Range(0.65f, 0.97f) * c.h);
+            float minY = pts[1].y, maxY = minY;
+            for (int t = 0; t < plan.turns.Count - 1; t++)
+            {
+                heading += plan.turns[t] * angle;
+                Vec2 from = pts[pts.Count - 1], dir = Vec2.FromAngleDegrees(heading);
+                bool placed = false;
+                for (int tries = 0; tries < 8 && !placed; tries++)
                 {
-                    heading += side * step;
-                    p.Forward(heading, s.minLegLength * rng.Range(1f, 1.9f));
+                    float leg = plan.irregular
+                        ? rng.Range(minLeg, (plan.runs[t] ? 0.8f : 0.5f) * c.w)
+                        : Math.Max(minLeg, (plan.runs[t] ? run : bend) * rng.Range(0.85f, 1.15f));
+                    Vec2 to = from + dir * leg;
+                    if (to.y < 0f || to.y > c.h || Math.Max(maxX, to.x) - Math.Min(minX, to.x) > c.w) continue;
+                    if (!Fits(pts, from, to, angle, s, ref crossings)) continue;
+                    pts.Add(to);
+                    minX = Math.Min(minX, to.x); maxX = Math.Max(maxX, to.x); minY = Math.Min(minY, to.y); maxY = Math.Max(maxY, to.y);
+                    placed = true;
                 }
-                heading = across;
-                p.Forward(heading, rng.Range(0.25f, 0.8f) * c.w);
+                if (!placed) return null;
             }
-            p.Forward(Down, 1f);
-            // Shift the finished shape sideways into the field; the last leg then leaves at the bottom.
-            float min = float.MaxValue, max = float.MinValue;
-            foreach (var q in p.waypoints) { min = Math.Min(min, q.x); max = Math.Max(max, q.x); }
-            float low = p.waypoints[p.waypoints.Count - 2].y;
-            if (max - min > c.w || max - min < 0.65f * c.w || low < 0f || low > 0.3f * c.h) return null;
-            float shift = rng.Range(0f, c.w - (max - min)) - min;
-            for (int i = 0; i < p.waypoints.Count; i++) p.waypoints[i] += new Vec2(shift, 0f);
-            p.waypoints.RemoveAt(p.waypoints.Count - 1);
-            return p.ToY(Down, -c.outside);
+            // Roads should use most of the field.
+            if (maxX - minX < 0.65f * c.w || maxY - minY < 0.6f * c.h) return null;
+
+            float shift = rng.Range(0f, c.w - (maxX - minX)) - minX;
+            for (int i = 0; i < pts.Count; i++) pts[i] += new Vec2(shift, 0f);
+            heading += plan.turns[plan.turns.Count - 1] * angle;
+            Vec2 last = pts[pts.Count - 1];
+            if (!RayToOutside(last, Vec2.FromAngleDegrees(heading), c, out Vec2 exit)) return null;
+            if (!Fits(pts, last, exit, angle, s, ref crossings)) return null;
+            pts.Add(exit);
+            // Slanted ends lose a little more than this off screen; the validator measures the exact length.
+            float length = -2f * MapGenerator.OffscreenDistance;
+            for (int i = 1; i < pts.Count; i++) length += Vec2.Distance(pts[i - 1], pts[i]);
+            if (length < s.minRoadLength || length > s.maxRoadLength) return null;
+            return plan.mustCross && crossings == 0 ? null : p;
         }
 
-        /// <summary>Steps down the field, reversing direction whenever a side is reached.</summary>
-        public static PatternResult Staircase(Rng rng, PatternCanvas c, MapSettings s)
+        /// <summary>Whether a new leg may join the road; counts the crossings it adds.</summary>
+        private static bool Fits(List<Vec2> pts, Vec2 from, Vec2 to, int angle, MapSettings s, ref int crossings)
         {
-            var p = new PatternResult { name = "Staircase" };
-            float x = rng.Range(0.05f, 0.4f) * c.w;
-            float y = rng.Range(0.88f, 0.97f) * c.h;
-            bool toRight = true;
-            p.Start(x, c.h + c.outside).ToY(Down, y);
-            int steps = rng.Range(4, 8);
-            float bottom = rng.Range(0.03f, 0.1f) * c.h;
-            var drops = new float[steps - 1];
-            float total = 0f;
-            for (int i = 0; i < drops.Length; i++) { drops[i] = rng.Range(0.8f, 1.25f); total += drops[i]; }
-            for (int i = 0; i < steps; i++)
+            int added = 0;
+            for (int i = 0; i < pts.Count - RoadShaper.SeparateFrom(angle); i++)
             {
-                float room = toRight ? c.w - x : x;
-                if (room < 0.25f * c.w) { toRight = !toRight; room = c.w - room; }
-                x += (toRight ? 1f : -1f) * Math.Min(room, rng.Range(0.25f, 0.65f) * c.w);
-                p.ToX(toRight ? Right : Left, x);
-                if (i == steps - 1) break;
-                y -= drops[i] / total * (p.waypoints[1].y - bottom);
-                p.ToY(Down, y);
+                if (!RoadShaper.LegsCompatible(pts[i], pts[i + 1], from, to, s, out bool crosses)) return false;
+                if (crosses) added++;
             }
-            return p.ToY(Down, -c.outside);
-        }
-
-        /// <summary>The road circles back over itself once, then runs on across the lower field.</summary>
-        public static PatternResult Loop(Rng rng, PatternCanvas c)
-        {
-            var p = new PatternResult { name = "Loop", allowTranspose = false };
-            float stem = rng.Range(0.3f, 0.5f) * c.w;
-            float cross = rng.Range(0.8f, 0.88f) * c.h;
-            float turn = rng.Range(0.42f, 0.56f) * c.h;
-            float far = rng.Range(0.85f, 1f) * c.w;
-            float near = rng.Range(0f, 0.08f) * c.w;
-            float low = rng.Range(0.18f, 0.28f) * c.h;
-            // Down, round to the right and back across the stem...
-            p.Start(stem, c.h + c.outside).ToY(Down, turn).ToX(Right, far).ToY(Up, cross).ToX(Left, near);
-            // ...then down the side and along the bottom.
-            p.ToY(Down, low);
-            float slope = rng.Chance(0.5f) ? 15f : 0f;
-            p.ToX(-slope, rng.Range(0.6f, 1f) * c.w);
-            return p.ToY(Down, -c.outside);
+            if (crossings + added > s.maxCrossings) return false;
+            crossings += added;
+            return true;
         }
 
         /// <summary>
-        /// A free-form road that crosses itself at least once. Legs are added one at a time, and each one is
-        /// checked against the road so far.
+        /// Rectangular inward spiral that ends at an interior core. Each quarter turn is made of equal
+        /// corners, so it needs an angle that divides 90.
         /// </summary>
-        public static PatternResult Weave(Rng rng, PatternCanvas c, MapSettings s)
+        private static PatternResult Spiral(int angle, Rng rng, PatternCanvas c, MapSettings s)
         {
-            var p = new PatternResult { name = "Weave" };
-            int turns = rng.Range(s.minTurns, s.maxTurns + 1);
-            float heading = Down, side = rng.Sign();
-            p.Start(rng.Range(0.1f, 0.9f) * c.w, c.h + c.outside).ToY(Down, rng.Range(0.7f, 0.95f) * c.h);
-            int crossings = 0;
-            for (int t = 1; t <= turns; t++)
-                if (!AddWeaveLeg(p, rng, c, s, t == turns, ref heading, ref side, ref crossings)) return null;
-            if (crossings == 0) return null;
+            if (90 % angle != 0) return null;
+            int perCorner = 90 / angle;
+            int corners = rng.Range(s.minTurns, s.maxTurns + 1) / perCorner;
+            if (corners < 4 || corners > 8 || corners * perCorner < s.minTurns) return null;
 
-            float minX = c.w, maxX = 0f, minY = c.h, maxY = 0f;
-            for (int i = 1; i < p.waypoints.Count - 1; i++)
-            {
-                Vec2 q = p.waypoints[i];
-                minX = Math.Min(minX, q.x); maxX = Math.Max(maxX, q.x);
-                minY = Math.Min(minY, q.y); maxY = Math.Max(maxY, q.y);
-            }
-            return maxX - minX >= 0.7f * c.w && maxY - minY >= 0.7f * c.h ? p : null;
+            var p = new PatternResult { name = "Spiral", exitIsInterior = true };
+            float l = rng.Range(0f, 0.05f) * c.w, r = rng.Range(0.95f, 1f) * c.w;
+            float b = rng.Range(0f, 0.05f) * c.h, t = rng.Range(0.9f, 0.97f) * c.h;
+            float gx = rng.Range(0.19f, 0.25f) * c.w, gy = rng.Range(0.14f, 0.2f) * c.h;
+            var full = new PatternResult().Start(l, c.h + c.outside)
+                .ToY(Down, b).ToX(Right, r).ToY(Up, t).ToX(Left, l + gx).ToY(Down, b + gy).ToX(Right, r - gx)
+                .ToY(Up, t - gy).ToX(Left, l + 2f * gx).ToY(Down, MathUtil.Lerp(b + 2f * gy, t - gy - 1.5f, rng.NextFloat())).waypoints;
+            // Fewer corners simply end the spiral earlier.
+            full.RemoveRange(corners + 2, full.Count - corners - 2);
+
+            float cut = RoadShaper.MinLeg(angle, s) * rng.Range(1f, 1.3f);
+            p.waypoints.Add(full[0]);
+            for (int i = 1; i <= corners; i++) RoundCorner(p, full[i - 1], full[i], perCorner, cut);
+            p.waypoints.Add(full[corners + 1]);
+            return p;
         }
 
-        private static bool AddWeaveLeg(PatternResult p, Rng rng, PatternCanvas c, MapSettings s, bool last,
-            ref float heading, ref float side, ref int crossings)
+        /// <summary>Replaces a square left-hand corner with equal turns joined by legs of the given length.</summary>
+        private static void RoundCorner(PatternResult p, Vec2 before, Vec2 corner, int turns, float leg)
         {
-            var pts = p.waypoints;
-            Vec2 from = pts[pts.Count - 1];
-            for (int tries = 0; tries < 14; tries++)
-            {
-                // Mostly keep curving the same way, which produces loops rather than jitter.
-                float newSide = rng.Chance(0.72f) ? side : -side;
-                float newHeading = heading + newSide * RoadShaper.AngleStep * rng.Range(1, RoadShaper.MaxTurnAngle / RoadShaper.AngleStep + 1);
-                Vec2 dir = Vec2.FromAngleDegrees(newHeading);
-                Vec2 to;
-                if (last)
-                {
-                    if (!RayToOutside(from, dir, c, out to)) continue;
-                }
-                else
-                {
-                    to = from + dir * rng.Range(s.minLegLength, 0.6f * c.w);
-                    if (!c.Contains(to)) continue;
-                }
-                int added = 0;
-                bool fits = true;
-                for (int i = 0; i < pts.Count - 2 && fits; i++)
-                {
-                    fits = RoadShaper.LegsCompatible(pts[i], pts[i + 1], from, to, s, out bool crosses);
-                    if (crosses) added++;
-                }
-                if (!fits || crossings + added > s.maxCrossings) continue;
-                crossings += added;
-                heading = newHeading;
-                side = newSide;
-                pts.Add(to);
-                return true;
-            }
-            return false;
+            Vec2 dir = (corner - before).Normalized;
+            float heading = dir.AngleDegrees, step = 90f / turns, along = 0f;
+            for (int i = 1; i < turns; i++) along += leg * (float)Math.Cos(i * step * MathUtil.Deg2Rad);
+            p.waypoints.Add(corner - dir * along);
+            for (int i = 1; i < turns; i++) p.Forward(heading + i * step, leg);
         }
 
         /// <summary>Extends a ray to the off-screen edge it faces. False when it would leave at a shallow angle.</summary>

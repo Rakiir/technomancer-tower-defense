@@ -5,9 +5,9 @@ namespace Technomancer.Core
 {
     /// <summary>
     /// Hybrid procedural battlefield generator.
-    ///  1. Select a road pattern and randomise its proportions.
-    ///  2. Randomise its orientation (mirror, transpose).
-    ///  3. Split corners sharper than 90 degrees and cut more corners to vary the number of turns.
+    ///  1. Choose the map's turn angle, which every corner uses.
+    ///  2. Select a road pattern and randomise its turns and proportions.
+    ///  3. Randomise its orientation (mirror, transpose).
     ///  4. Validate continuity, corner angles, crossings, length and turns.
     ///  5. Validate buildable space.
     ///  6. Assign entrance and exit.
@@ -32,21 +32,25 @@ namespace Technomancer.Core
         {
             var seedRng = new Rng(seed);
             int firstPattern = seedRng.Range(0, RoadPatterns.Names.Length);
+            int firstAngle = seedRng.Range(0, RoadShaper.TurnAngles.Length);
             MapValidationResult lastResult = null;
 
             for (int attempt = 0; attempt < _settings.maxGenerationAttempts; attempt++)
             {
-                // Stay on the seed's pattern for most attempts so every pattern stays common.
-                int pattern = (firstPattern + attempt / 10) % RoadPatterns.Names.Length;
+                // Keep the seed's angle for a long time, so that every angle is about equally common. Another angle
+                // is needed only when the turn range rules this one out.
+                int angle = RoadShaper.TurnAngles[(firstAngle + attempt / 200) % RoadShaper.TurnAngles.Length];
+                // Not every pattern exists for every angle, so move on after a few attempts.
+                int pattern = (firstPattern + attempt / 4) % RoadPatterns.Names.Length;
                 var rng = Rng.Derive(seed, attempt + 1);
-                var candidate = BuildCandidate(pattern, rng, seed, attempt);
+                var candidate = BuildCandidate(pattern, angle, rng, seed, attempt);
                 if (candidate == null) continue;
                 lastResult = MapValidator.Validate(candidate, _settings);
                 if (lastResult.IsValid) return candidate;
             }
 
             // Guaranteed-valid layout so a run can always start. Still validated.
-            var fallback = BuildCandidate(0, new Rng(1234), seed, -1, useCanonical: true);
+            var fallback = BuildCandidate(0, 90, new Rng(1234), seed, -1, useCanonical: true);
             var fallbackResult = MapValidator.Validate(fallback, _settings);
             if (!fallbackResult.IsValid)
                 throw new InvalidOperationException("Fallback map failed validation: " + fallbackResult);
@@ -58,31 +62,22 @@ namespace Technomancer.Core
         /// Builds a single candidate (not yet validated), or null when the pattern does not fit the field.
         /// Public for tests and tools.
         /// </summary>
-        public MapData BuildCandidate(int patternIndex, Rng rng, int seed, int attempt, bool useCanonical = false)
+        public MapData BuildCandidate(int patternIndex, int turnAngle, Rng rng, int seed, int attempt, bool useCanonical = false)
         {
             Rect2 field = Field;
             Rect2 inner = field.Inset(_settings.edgeMargin);
             var canvas = new PatternCanvas(inner.Width, inner.Height, _settings.edgeMargin + OffscreenDistance);
 
-            // --- Step 1: pattern and proportions. Step 2: orientation.
+            // --- Step 2: pattern and proportions. Step 3: orientation.
             bool mirrorX = !useCanonical && rng.Chance(0.5f);
             bool mirrorY = !useCanonical && rng.Chance(0.5f);
             bool transpose = !useCanonical && rng.Chance(0.25f);
-            PatternResult pattern;
-            if (useCanonical) pattern = CanonicalSerpentine(canvas);
-            else
-            {
-                pattern = RoadPatterns.Create(patternIndex, rng, transpose ? canvas.Transposed : canvas, _settings);
-                if (pattern == null) return null;
-                if (transpose && !pattern.allowTranspose)
-                {
-                    transpose = false;
-                    pattern = RoadPatterns.Create(patternIndex, rng, canvas, _settings);
-                    if (pattern == null) return null;
-                }
-            }
+            PatternResult pattern = useCanonical
+                ? CanonicalSerpentine(canvas)
+                : RoadPatterns.Create(patternIndex, turnAngle, rng, transpose ? canvas.Transposed : canvas, _settings);
+            if (pattern == null) return null;
 
-            var world = new List<Vec2>(pattern.waypoints.Count + 8);
+            var world = new List<Vec2>(pattern.waypoints.Count);
             foreach (Vec2 q in pattern.waypoints)
             {
                 Vec2 u = transpose ? new Vec2(q.y, q.x) : q;
@@ -90,13 +85,6 @@ namespace Technomancer.Core
                 if (mirrorY) u.y = canvas.h - u.y;
                 world.Add(new Vec2(inner.xMin + u.x, inner.yMin + u.y));
             }
-
-            // --- Step 3: corners.
-            if (!RoadShaper.SplitSharpCorners(world, rng, _settings)) return null;
-            int turns = world.Count - 2;
-            if (turns > _settings.maxTurns) return null;
-            int target = useCanonical ? _settings.minTurns : rng.Range(Math.Max(turns, _settings.minTurns), _settings.maxTurns + 1);
-            RoadShaper.AddTurns(world, target, rng, _settings);
 
             var road = new RoadPath(RoadPath.Subdivide(world, SampleSpacing));
             var map = new MapData
@@ -109,6 +97,7 @@ namespace Technomancer.Core
                 RoadWidth = _settings.roadWidth,
                 Waypoints = world,
                 ExitIsInterior = pattern.exitIsInterior,
+                TurnAngle = turnAngle,
                 TurnCount = world.Count - 2,
                 Underpasses = RoadOutline.Underpasses(world),
             };
@@ -119,9 +108,9 @@ namespace Technomancer.Core
             return map;
         }
 
-        private static PatternResult CanonicalSerpentine(PatternCanvas c)
+        private PatternResult CanonicalSerpentine(PatternCanvas c)
         {
-            const int rows = 5;
+            int rows = Math.Max(2, (_settings.minTurns + 1) / 2); // two square corners per row
             var p = new PatternResult { name = "Serpentine" };
             float left = 0.05f * c.w, right = 0.95f * c.w;
             p.Start(left, c.h + c.outside);

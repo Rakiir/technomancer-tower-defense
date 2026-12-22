@@ -13,13 +13,15 @@ namespace Technomancer.Core
         public float towerRadius = 0.281f;
         /// <summary>Distance between the field border and the outermost road centre line.</summary>
         public float edgeMargin = 0.6f;
-        public float minRoadLength = 24f;
+        public float minRoadLength = 22f;
         public float maxRoadLength = 85f;
-        /// <summary>Allowed number of corners. Each one turns the road by 15, 30, 45, 60, 75 or 90 degrees.</summary>
+        /// <summary>Allowed number of corners. All corners of a map share one angle (15 to 90 degrees).</summary>
         public int minTurns = 8;
         public int maxTurns = 16;
         /// <summary>Shortest straight leg between two corners. At least minSectionSeparation, so U-turns stay open.</summary>
         public float minLegLength = 1.1f;
+        /// <summary>Shortest leg on maps with 15 or 30 degree turns, whose bends stay wide with shorter legs.</summary>
+        public float minShallowLegLength = 0.6f;
         /// <summary>Minimum centre-line distance between road sections that do not cross.</summary>
         public float minSectionSeparation = 1f;
         /// <summary>How often a road may cross itself, and the smallest angle at which it may do so.</summary>
@@ -30,7 +32,7 @@ namespace Technomancer.Core
         /// <summary>Minimum number of tower-sized build spots within strike range of the road.</summary>
         public int minUsefulBuildSpots = 28;
         public float portalRadius = 0.5f;
-        public int maxGenerationAttempts = 120;
+        public int maxGenerationAttempts = 800;
     }
 
     [Serializable]
