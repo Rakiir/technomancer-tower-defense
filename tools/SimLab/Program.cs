@@ -31,6 +31,8 @@ static class Program
         var gen = new MapGenerator(cfg.map);
         var patterns = new Dictionary<string, int>();
         var turnCounts = new SortedDictionary<int, int>();
+        var combos = new SortedDictionary<string, int>();
+        var angleCounts = new SortedDictionary<int, int>();
         var crossingCounts = new SortedDictionary<int, int>();
         var failures = new Dictionary<string, int>();
         int fallback = 0; long attempts = 0; float minBuild = 1, minLen = 999, maxLen = 0; int minSpots = 9999;
@@ -45,6 +47,9 @@ static class Program
             attempts += m.Attempt + 1;
             patterns[m.PatternName] = patterns.GetValueOrDefault(m.PatternName) + 1;
             turnCounts[m.TurnCount] = turnCounts.GetValueOrDefault(m.TurnCount) + 1;
+            string combo = m.TurnAngle + " degrees, " + m.PatternName;
+            combos[combo] = combos.GetValueOrDefault(combo) + 1;
+            angleCounts[m.TurnAngle] = angleCounts.GetValueOrDefault(m.TurnAngle) + 1;
             crossingCounts[m.CrossingCount] = crossingCounts.GetValueOrDefault(m.CrossingCount) + 1;
             minBuild = Math.Min(minBuild, m.BuildableFraction);
             minLen = Math.Min(minLen, m.OnFieldLength); maxLen = Math.Max(maxLen, m.OnFieldLength);
@@ -57,7 +62,8 @@ static class Program
         for (int i = 0; i < 3000; i++)
         {
             int pi = i % RoadPatterns.Names.Length;
-            var c = gen.BuildCandidate(pi, Rng.Derive(i, 5), i, 0);
+            int angle = RoadShaper.TurnAngles[i / RoadPatterns.Names.Length % RoadShaper.TurnAngles.Length];
+            var c = gen.BuildCandidate(pi, angle, Rng.Derive(i, 5), i, 0);
             if (c == null)
             {
                 string name = RoadPatterns.Names[pi];
@@ -78,6 +84,8 @@ static class Program
         Console.WriteLine($"maps={count} fallback={fallback} avgAttempts={(double)attempts / count:0.00} time={sw.ElapsedMilliseconds}ms ({sw.ElapsedMilliseconds / (double)count:0.0}ms/map)");
         Console.WriteLine($"minBuildable={minBuild:0.00} minUsefulSpots={minSpots} length=[{minLen:0.0},{maxLen:0.0}]");
         Console.WriteLine("turns: " + string.Join(" ", turnCounts.Select(kv => $"{kv.Key}:{kv.Value}")));
+        foreach (var g in combos.OrderBy(k => k.Key)) Console.WriteLine($"  {g.Key}: {g.Value}");
+        Console.WriteLine("angles: " + string.Join(" ", angleCounts.Select(kv => $"{kv.Key}:{kv.Value}")));
         Console.WriteLine("crossings: " + string.Join(" ", crossingCounts.Select(kv => $"{kv.Key}:{kv.Value}")));
         foreach (var kv in patterns.OrderBy(k => k.Key)) Console.WriteLine($"  pattern {kv.Key}: {kv.Value}");
         Console.WriteLine($"candidate rejection rate per pattern (of {3000 / RoadPatterns.Names.Length}):");
@@ -93,7 +101,7 @@ static class Program
         var gen = new MapGenerator(cfg.map);
         for (int i = 0; i < n; i++)
         {
-            var c = gen.BuildCandidate(pattern, Rng.Derive(i, 5), i, 0);
+            var c = gen.BuildCandidate(pattern, RoadShaper.TurnAngles[i % RoadShaper.TurnAngles.Length], Rng.Derive(i, 5), i, 0);
             if (c == null) { Console.WriteLine($"{i}: pattern does not fit"); continue; }
             var v = MapValidator.Validate(c, cfg.map);
             Console.WriteLine($"{i}: {v}");
@@ -140,7 +148,7 @@ static class Program
             foreach (var t in session.Towers)
                 sb.Append($"<circle cx='{F(t.Position.x * s)}' cy='{F((m.Field.Height - t.Position.y) * s)}' r='{F(cfg.map.towerRadius * s)}' fill='#00f6ff' opacity='0.8'/>");
         }
-        sb.Append($"<text x='6' y='{F(H + 20)}' fill='white' font-family='monospace' font-size='14'>seed {m.Seed} {m.PatternName} len {m.OnFieldLength:0.0} turns {m.TurnCount} cross {m.CrossingCount} build {m.BuildableFraction:0.00} spots {m.UsefulBuildSpots}{(m.UsedFallback ? " FALLBACK" : "")}</text>");
+        sb.Append($"<text x='6' y='{F(H + 20)}' fill='white' font-family='monospace' font-size='14'>seed {m.Seed} {m.PatternName} len {m.OnFieldLength:0.0} turns {m.TurnCount}x{m.TurnAngle} cross {m.CrossingCount} build {m.BuildableFraction:0.00} spots {m.UsefulBuildSpots}{(m.UsedFallback ? " FALLBACK" : "")}</text>");
         sb.Append("</svg>");
         return sb.ToString();
     }

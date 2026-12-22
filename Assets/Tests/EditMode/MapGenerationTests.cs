@@ -72,7 +72,7 @@ namespace Technomancer.Tests
         }
 
         [Test]
-        public void EveryTurnIsAnAllowedAngleAndTurnCountIsInRange()
+        public void EveryTurnOnAMapUsesTheSameAllowedAngle()
         {
             var cfg = Cfg;
             Assert.AreEqual(8, cfg.map.minTurns);
@@ -93,13 +93,11 @@ namespace Technomancer.Tests
                     float turn = Math.Abs(MathUtil.DeltaAngle(
                         (road.Point(i) - road.Point(i - 1)).AngleDegrees, (road.Point(i + 1) - road.Point(i)).AngleDegrees));
                     if (turn < 1f) continue;
-                    int nearest = (int)Math.Round(turn / 15f) * 15;
-                    Assert.That(nearest, Is.InRange(15, 90), "seed " + seed);
-                    Assert.AreEqual(nearest, turn, 0.5f, "seed " + seed);
-                    angles.Add(nearest);
+                    Assert.AreEqual(map.TurnAngle, turn, 0.5f, "seed " + seed);
                     turns++;
                 }
                 Assert.AreEqual(map.TurnCount, turns, "seed " + seed);
+                angles.Add(map.TurnAngle);
             }
             CollectionAssert.AreEquivalent(new[] { 15, 30, 45, 60, 75, 90 }, angles);
             Assert.AreEqual(9, counts.Count, "every turn count from 8 to 16 should occur");
@@ -162,12 +160,16 @@ namespace Technomancer.Tests
         }
 
         [Test]
-        public void ValidatorRejectsForbiddenTurnAngles()
+        public void ValidatorRejectsMixedAndForbiddenTurnAngles()
         {
             var cfg = Cfg;
             var map = new MapGenerator(cfg.map).Generate(5);
-            map.Waypoints[2] = map.Waypoints[2] + new Vec2(0.2f, 0.13f);
+            map.TurnAngle = 50;
             StringAssert.Contains("Turn angle not allowed", MapValidator.Validate(map, cfg.map).ToString());
+            // An allowed angle, but not the one the corners have.
+            map = new MapGenerator(cfg.map).Generate(5);
+            map.TurnAngle = map.TurnAngle == 45 ? 60 : 45;
+            StringAssert.Contains("Turn differs from the map angle", MapValidator.Validate(map, cfg.map).ToString());
         }
 
         [Test]
@@ -190,9 +192,8 @@ namespace Technomancer.Tests
         {
             var cfg = Cfg;
             var settings = cfg.map;
+            var candidate = new MapGenerator(settings).Generate(3);
             settings.minBuildableFraction = 0.95f;
-            var gen = new MapGenerator(settings);
-            var candidate = gen.BuildCandidate(0, new Rng(3), 3, 0);
             var result = MapValidator.Validate(candidate, settings);
             Assert.IsFalse(result.IsValid);
             StringAssert.Contains("buildable", result.ToString());
@@ -296,7 +297,7 @@ namespace Technomancer.Tests
         private static MapData CloneWithRoad(MapData src, GameConfig cfg, List<Vec2> pts)
         {
             var gen = new MapGenerator(cfg.map);
-            var map = gen.BuildCandidate(0, new Rng(1), src.Seed, 0, useCanonical: true);
+            var map = gen.BuildCandidate(0, 90, new Rng(1), src.Seed, 0, useCanonical: true);
             var road = new RoadPath(pts);
             typeof(MapData).GetProperty("Road").SetValue(map, road);
             typeof(MapData).GetProperty("RoadIndex").SetValue(map, new RoadSpatialIndex(road, map.Field));

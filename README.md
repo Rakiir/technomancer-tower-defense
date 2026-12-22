@@ -12,8 +12,8 @@ procedurally generated roads, six towers with branching upgrades, and endless wa
 
 <table>
   <tr>
-    <td align="center"><a href="docs/screenshots/late-battle.png"><img src="docs/screenshots/late-battle.png" alt="Wave 32 on a road that crosses itself, with all six towers and all four enemy types" width="240"></a><br>Late battle</td>
-    <td align="center"><a href="docs/screenshots/early-battle.png"><img src="docs/screenshots/early-battle.png" alt="Wave 16 with a laser beam hitting a column of enemies" width="240"></a><br>Laser firing</td>
+    <td align="center"><a href="docs/screenshots/late-battle.png"><img src="docs/screenshots/late-battle.png" alt="Wave 29 on a road with 75 degree turns that crosses itself, with all six towers and all four enemy types" width="240"></a><br>Late battle</td>
+    <td align="center"><a href="docs/screenshots/early-battle.png"><img src="docs/screenshots/early-battle.png" alt="Wave 10 on a road with 45 degree turns, with a laser beam hitting a column of enemies" width="240"></a><br>Laser firing</td>
     <td align="center"><a href="docs/screenshots/build.png"><img src="docs/screenshots/build.png" alt="The build bar with all six towers before wave 1" width="240"></a><br>Build bar</td>
   </tr>
   <tr>
@@ -48,8 +48,8 @@ Technomancer Tower Defense is free and open source, and it will stay that way:
 
 ## How to play
 
-Enemies enter through the summoning portal and follow the road to the exit core. The road turns 8 to 16 times and may
-cross itself. At a crossing, enemies always go straight on. Each one that escapes
+Enemies enter through the summoning portal and follow the road to the exit core. The road turns 8 to 16 times, always by the
+same angle on a given map, and may cross itself. At a crossing, enemies always go straight on. Each one that escapes
 costs a life. You start with 20 lives, and the run ends when they run out. Waves are endless. Survive as long as you can
 and chase a place on your local top 10.
 

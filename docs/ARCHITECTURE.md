@@ -59,24 +59,24 @@ If the assets are missing or invalid, it falls back to `DefaultGameConfig`.
 
 ## Maps (hybrid procedural)
 
-A road is a chain of straight legs. Every corner turns it by 15, 30, 45, 60, 75 or 90 degrees, and a road has
-`MapSettings.minTurns` to `maxTurns` corners (8 to 16).
+A road is a chain of straight legs. Each map has one turn angle (15, 30, 45, 60, 75 or 90 degrees) and every corner
+uses it, to the left or right. A road has `MapSettings.minTurns` to `maxTurns` corners (8 to 16).
 
-1. Pick one of seven patterns: Serpentine (S-curves), Zigzag, Spiral, Sweep (bends made of shallow turns), Staircase,
-   Loop (crosses itself once) or Weave (free-form, crosses itself one to three times). Leg directions are
-   multiples of 15 degrees and lengths are random.
-2. Randomize orientation (mirror and transpose, where the pattern allows it).
-3. Split corners sharper than 90 degrees into two, then cut more corners until a random turn count is reached
-   (`RoadShaper`). Both keep every angle on the 15 degree grid.
+1. Pick the turn angle. All six are about equally common.
+2. Pick one of five patterns: Serpentine (runs joined by bends), Spiral, Staircase, Loop (circles round and crosses
+   itself) or Weave (free-form, crosses itself one to three times). The pattern decides which way each corner turns.
+   Leg lengths are drawn at random until the road fits. Some patterns exist only for some angles: 15 degree maps are
+   always Serpentine, because 16 turns of 15 degrees are only 240 degrees in total.
+3. Randomize orientation (mirror and transpose).
 4. Validate. Checks cover continuity, exactly one entrance and one exit on the border, the road staying on screen,
-   corner angles, length and turn limits, sections either crossing at 45 degrees or more or staying apart, clear
+   one shared corner angle, length and turn limits, sections either crossing at 45 degrees or more or staying apart, clear
    portals, a minimum buildable fraction, and a minimum number of useful tower spots.
 5. Place the entrance and exit portals.
 
 Enemies store only their distance along the road, so a crossing offers no choice: they always continue on their own
 section. `RoadOutline` draws the later section passing over the earlier one.
 
-If 120 attempts fail, a known-good serpentine is used. In 2,000 maps this fallback never triggered. The seed is
+If 800 attempts fail, a known-good serpentine is used. In 2,000 maps this fallback never triggered. The seed is
 stored with each high score, and "Retry map" replays it exactly.
 
 ## Rendering

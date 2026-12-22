@@ -23,6 +23,8 @@ namespace Technomancer.Core
         public float EntranceDistance { get; internal set; }
         public float ExitDistance { get; internal set; }
         public float OnFieldLength => ExitDistance - EntranceDistance;
+        /// <summary>Degrees by which every corner of this map turns the road, to the left or right.</summary>
+        public int TurnAngle { get; internal set; }
         public int TurnCount { get; internal set; }
         /// <summary>
         /// Distances along the road where it passes under a later section of itself, one per crossing.
