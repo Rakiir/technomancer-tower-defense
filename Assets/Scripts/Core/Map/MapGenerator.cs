@@ -5,19 +5,20 @@ namespace Technomancer.Core
 {
     /// <summary>
     /// Hybrid procedural battlefield generator.
-    ///  1. Choose the map's turn angle, which every corner uses.
-    ///  2. Select a road pattern and randomise its turns and proportions.
+    ///  1. Choose the map's style: a road pattern and the turn angle that every corner uses.
+    ///  2. Randomise the pattern's turns and proportions.
     ///  3. Randomise its orientation (mirror, transpose).
     ///  4. Validate continuity, corner angles, crossings, length and turns.
     ///  5. Validate buildable space.
     ///  6. Assign entrance and exit.
-    ///  7. Finalise the map.
+    ///  7. Skip most maps that have a short road or no standout tower spot.
     /// Generation is deterministic for a given seed.
     /// </summary>
     public sealed class MapGenerator
     {
         public const float SampleSpacing = 0.1f;
         public const float OffscreenDistance = 0.9f;
+        private const int AttemptsPerStyle = 40;
 
         private readonly MapSettings _settings;
 
@@ -31,23 +32,24 @@ namespace Technomancer.Core
         public MapData Generate(int seed)
         {
             var seedRng = new Rng(seed);
-            int firstPattern = seedRng.Range(0, RoadPatterns.Names.Length);
-            int firstAngle = seedRng.Range(0, RoadShaper.TurnAngles.Length);
+            int angle = 0, pattern = 0;
             MapValidationResult lastResult = null;
+            MapData plain = null;
 
             for (int attempt = 0; attempt < _settings.maxGenerationAttempts; attempt++)
             {
-                // Keep the seed's angle for a long time, so that every angle is about equally common. Another angle
+                // Keep a choice for many attempts, or styles that rarely fit would lose out to easy ones. Another one
                 // is needed only when the turn range rules this one out.
-                int angle = RoadShaper.TurnAngles[(firstAngle + attempt / 200) % RoadShaper.TurnAngles.Length];
-                // Not every pattern exists for every angle, so move on after a few attempts.
-                int pattern = (firstPattern + attempt / 4) % RoadPatterns.Names.Length;
+                if (attempt % AttemptsPerStyle == 0) RoadPatterns.ChooseStyle(seedRng, out angle, out pattern);
                 var rng = Rng.Derive(seed, attempt + 1);
                 var candidate = BuildCandidate(pattern, angle, rng, seed, attempt);
                 if (candidate == null) continue;
                 lastResult = MapValidator.Validate(candidate, _settings);
-                if (lastResult.IsValid) return candidate;
+                if (!lastResult.IsValid) continue;
+                if (IsGood(candidate) || rng.Chance(_settings.plainMapChance)) return candidate;
+                plain = plain ?? candidate;
             }
+            if (plain != null) return plain;
 
             // Guaranteed-valid layout so a run can always start. Still validated.
             var fallback = BuildCandidate(0, 90, new Rng(1234), seed, -1, useCanonical: true);
@@ -56,6 +58,13 @@ namespace Technomancer.Core
                 throw new InvalidOperationException("Fallback map failed validation: " + fallbackResult);
             fallback.UsedFallback = true;
             return fallback;
+        }
+
+        /// <summary>Whether a road is long enough and gives at least one tower spot plenty to shoot at.</summary>
+        private bool IsGood(MapData map)
+        {
+            map.BestSpotCoverage = MapValidator.ComputeBestSpotCoverage(map, _settings, _settings.bestSpotRange);
+            return map.OnFieldLength >= _settings.goodRoadLength && map.BestSpotCoverage >= _settings.goodSpotCoverage;
         }
 
         /// <summary>

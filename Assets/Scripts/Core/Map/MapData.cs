@@ -34,6 +34,8 @@ namespace Technomancer.Core
         public int CrossingCount => Underpasses.Count;
         public float BuildableFraction { get; internal set; }
         public int UsefulBuildSpots { get; internal set; }
+        /// <summary>The most road, in world units, that a single tower spot has within MapSettings.bestSpotRange.</summary>
+        public float BestSpotCoverage { get; internal set; }
         public bool UsedFallback { get; internal set; }
     }
 }

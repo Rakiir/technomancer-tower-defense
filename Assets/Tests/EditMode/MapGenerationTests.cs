@@ -103,6 +103,37 @@ namespace Technomancer.Tests
             Assert.AreEqual(9, counts.Count, "every turn count from 8 to 16 should occur");
         }
 
+        [Test]
+        public void MostMapsHaveALongRoadAndAStandoutTowerSpot()
+        {
+            var settings = Cfg.map;
+            var gen = new MapGenerator(settings);
+            int good = 0, sharp = 0, crossing = 0;
+            for (int seed = 1; seed <= 300; seed++)
+            {
+                var map = gen.Generate(seed);
+                if (map.OnFieldLength >= settings.goodRoadLength && map.BestSpotCoverage >= settings.goodSpotCoverage) good++;
+                if (map.TurnAngle >= 75) sharp++;
+                if (map.CrossingCount > 0) crossing++;
+            }
+            Assert.Greater(good, 200);
+            Assert.Less(good, 300, "some plain maps are kept for variety");
+            Assert.Greater(sharp, 180);
+            Assert.Greater(crossing, 180);
+        }
+
+        [Test]
+        public void BestSpotCoverageMeasuresTheRoadInRange()
+        {
+            var settings = Cfg.map;
+            var map = new MapGenerator(settings).BuildCandidate(0, 90, new Rng(1), 1, 0, useCanonical: true);
+            float near = MapValidator.ComputeBestSpotCoverage(map, settings, 1f);
+            float far = MapValidator.ComputeBestSpotCoverage(map, settings, 2.7f);
+            Assert.Greater(near, 0f);
+            Assert.Greater(far, near);
+            Assert.AreEqual(map.OnFieldLength, MapValidator.ComputeBestSpotCoverage(map, settings, 50f), 0.2f);
+        }
+
         [TestCase(4, 8)]
         [TestCase(10, 12)]
         [TestCase(14, 20)]

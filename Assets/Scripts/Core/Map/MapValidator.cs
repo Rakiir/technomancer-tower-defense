@@ -166,5 +166,30 @@ namespace Technomancer.Core
             }
             usefulSpots = placed.Count;
         }
+
+        /// <summary>The most on-field road that a single legal tower position has within the given range.</summary>
+        public static float ComputeBestSpotCoverage(MapData map, MapSettings s, float range)
+        {
+            const float step = 0.5f;
+            var placement = new PlacementRules(map, s);
+            Rect2 field = map.Field;
+            RoadPath road = map.Road;
+            float best = 0f, range2 = range * range;
+            for (float y = field.yMin + 0.5f * step; y < field.yMax; y += step)
+                for (float x = field.xMin + 0.5f * step; x < field.xMax; x += step)
+                {
+                    var p = new Vec2(x, y);
+                    if (!placement.IsTerrainBuildable(p)) continue;
+                    float covered = 0f;
+                    for (int i = 1; i < road.PointCount; i++)
+                    {
+                        float at = road.DistanceAt(i);
+                        if (at <= map.EntranceDistance || at > map.ExitDistance) continue;
+                        if (Vec2.SqrDistance(p, road.Point(i)) <= range2) covered += at - road.DistanceAt(i - 1);
+                    }
+                    best = Math.Max(best, covered);
+                }
+            return best;
+        }
     }
 }

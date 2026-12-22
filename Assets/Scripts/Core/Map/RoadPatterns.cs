@@ -57,6 +57,37 @@ namespace Technomancer.Core
 
         public static readonly string[] Names = { "Serpentine", "Spiral", "Staircase", "Loop", "Weave" };
 
+        /// <summary>
+        /// How often each pattern (column, in the order of <see cref="Names"/>) is used with each turn angle (row, in
+        /// the order of <see cref="RoadShaper.TurnAngles"/>). Tuned to the maps picked in a review of 100: sharp angles
+        /// and roads that cross themselves are common, plain curves and shallow staircases rare or absent.
+        /// </summary>
+        private static readonly int[,] StyleWeights =
+        {
+            { 1, 0, 0, 0, 0 }, // 15: too shallow for anything else in 16 turns
+            { 2, 0, 0, 2, 1 }, // 30
+            { 0, 0, 0, 0, 1 }, // 45
+            { 0, 0, 0, 3, 2 }, // 60
+            { 2, 0, 0, 3, 7 }, // 75
+            { 1, 3, 2, 3, 6 }, // 90
+        };
+
+        /// <summary>Draws a turn angle and a pattern according to the style weights.</summary>
+        public static void ChooseStyle(Rng rng, out int angle, out int pattern)
+        {
+            int total = 0;
+            foreach (int weight in StyleWeights) total += weight;
+            int pick = rng.Range(0, total), cell = 0;
+            while (true)
+            {
+                angle = RoadShaper.TurnAngles[cell / Names.Length];
+                pattern = cell % Names.Length;
+                pick -= StyleWeights[cell / Names.Length, pattern];
+                if (pick < 0) return;
+                cell++;
+            }
+        }
+
         /// <summary>The corners of a road before its leg lengths are known.</summary>
         private sealed class Plan
         {

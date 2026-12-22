@@ -12,8 +12,8 @@ procedurally generated roads, six towers with branching upgrades, and endless wa
 
 <table>
   <tr>
-    <td align="center"><a href="docs/screenshots/late-battle.png"><img src="docs/screenshots/late-battle.png" alt="Wave 29 on a road with 75 degree turns that crosses itself, with all six towers and all four enemy types" width="240"></a><br>Late battle</td>
-    <td align="center"><a href="docs/screenshots/early-battle.png"><img src="docs/screenshots/early-battle.png" alt="Wave 10 on a road with 45 degree turns, with a laser beam hitting a column of enemies" width="240"></a><br>Laser firing</td>
+    <td align="center"><a href="docs/screenshots/late-battle.png"><img src="docs/screenshots/late-battle.png" alt="Wave 31 on a road with 90 degree turns" width="240"></a><br>Late battle</td>
+    <td align="center"><a href="docs/screenshots/early-battle.png"><img src="docs/screenshots/early-battle.png" alt="Wave 13 on a road with 75 degree turns that crosses itself, with a laser beam hitting a column of enemies" width="240"></a><br>Laser firing</td>
     <td align="center"><a href="docs/screenshots/build.png"><img src="docs/screenshots/build.png" alt="The build bar with all six towers before wave 1" width="240"></a><br>Build bar</td>
   </tr>
   <tr>

@@ -36,6 +36,7 @@ static class Program
         var crossingCounts = new SortedDictionary<int, int>();
         var failures = new Dictionary<string, int>();
         int fallback = 0; long attempts = 0; float minBuild = 1, minLen = 999, maxLen = 0; int minSpots = 9999;
+        var good = new List<float>(); var lengths = new List<float>(); int goodCount = 0;
         var sw = System.Diagnostics.Stopwatch.StartNew();
         // Also gather failure reasons of rejected candidates.
         for (int seed = 1; seed <= count; seed++)
@@ -54,8 +55,12 @@ static class Program
             minBuild = Math.Min(minBuild, m.BuildableFraction);
             minLen = Math.Min(minLen, m.OnFieldLength); maxLen = Math.Max(maxLen, m.OnFieldLength);
             minSpots = Math.Min(minSpots, m.UsefulBuildSpots);
+            good.Add(m.BestSpotCoverage); lengths.Add(m.OnFieldLength);
+            if (m.OnFieldLength >= cfg.map.goodRoadLength && m.BestSpotCoverage >= cfg.map.goodSpotCoverage) goodCount++;
         }
         sw.Stop();
+        good.Sort(); lengths.Sort();
+        Console.WriteLine($"median length={lengths[count / 2]:0.0} median best spot={good[count / 2]:0.0} good maps={goodCount * 100.0 / count:0}%");
         // Candidate rejection reasons per pattern
         var rng = new Rng(99);
         var rejectByPattern = new Dictionary<string, int>();

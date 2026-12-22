@@ -33,6 +33,14 @@ namespace Technomancer.Core
         public int minUsefulBuildSpots = 28;
         public float portalRadius = 0.5f;
         public int maxGenerationAttempts = 800;
+        /// <summary>
+        /// Good maps have at least this much road, and a tower spot with at least this much road within
+        /// bestSpotRange. Valid maps that fall short are plain: only this fraction of them is kept.
+        /// </summary>
+        public float goodRoadLength = 30f;
+        public float goodSpotCoverage = 12f;
+        public float bestSpotRange = 2.7f;
+        public float plainMapChance = 0.1f;
     }
 
     [Serializable]

@@ -62,16 +62,21 @@ If the assets are missing or invalid, it falls back to `DefaultGameConfig`.
 A road is a chain of straight legs. Each map has one turn angle (15, 30, 45, 60, 75 or 90 degrees) and every corner
 uses it, to the left or right. A road has `MapSettings.minTurns` to `maxTurns` corners (8 to 16).
 
-1. Pick the turn angle. All six are about equally common.
-2. Pick one of five patterns: Serpentine (runs joined by bends), Spiral, Staircase, Loop (circles round and crosses
+1. Pick the map's style: a turn angle and one of five patterns, by the weights in `RoadPatterns.StyleWeights`. They
+   follow a review of 100 maps: about 70% of maps turn by 75 or 90 degrees and about 70% cross themselves, while 15 and
+   45 degree maps are rare. A pattern with weight 0 is not used with that angle.
+2. The patterns are Serpentine (runs joined by bends), Spiral, Staircase, Loop (circles round and crosses
    itself) or Weave (free-form, crosses itself one to three times). The pattern decides which way each corner turns.
-   Leg lengths are drawn at random until the road fits. Some patterns exist only for some angles: 15 degree maps are
+   Leg lengths are drawn at random until the road fits. 15 degree maps are
    always Serpentine, because 16 turns of 15 degrees are only 240 degrees in total.
 3. Randomize orientation (mirror and transpose).
 4. Validate. Checks cover continuity, exactly one entrance and one exit on the border, the road staying on screen,
    one shared corner angle, length and turn limits, sections either crossing at 45 degrees or more or staying apart, clear
    portals, a minimum buildable fraction, and a minimum number of useful tower spots.
 5. Place the entrance and exit portals.
+6. Prefer good maps: at least `goodRoadLength` (30) units of road, and a tower spot with at least `goodSpotCoverage` (12)
+   units of road within `bestSpotRange` (2.7, the Machine Gun's range). Only `plainMapChance` (10%) of the valid
+   candidates that fall short are kept, which leaves about one plain map in six.
 
 Enemies store only their distance along the road, so a crossing offers no choice: they always continue on their own
 section. `RoadOutline` draws the later section passing over the earlier one.
