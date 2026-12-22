@@ -31,7 +31,7 @@ namespace Technomancer.Core
         public static EnemyDefinition Standard() => new EnemyDefinition
         {
             type = EnemyType.Standard, displayName = "Standard",
-            maxHealth = 30f, speed = 1.25f, armor = 0f, damageResistance = 0f, radius = 0.24f,
+            maxHealth = 30f, speed = 1.25f, armor = 0f, damageResistance = 0f, radius = 0.161f,
             creditReward = 3, scorePoints = 20, waveCost = 2, firstWave = 1,
             selectionWeight = 1.0f, lateWaveWeightGrowth = 0f, spawnSpacing = 0.65f, armorGrowth = 0f,
         };
@@ -39,7 +39,7 @@ namespace Technomancer.Core
         public static EnemyDefinition Scout() => new EnemyDefinition
         {
             type = EnemyType.Scout, displayName = "Scout",
-            maxHealth = 13f, speed = 2.3f, armor = 0f, damageResistance = 0f, radius = 0.2f,
+            maxHealth = 13f, speed = 2.3f, armor = 0f, damageResistance = 0f, radius = 0.134f,
             creditReward = 2, scorePoints = 10, waveCost = 1, firstWave = 1,
             selectionWeight = 0.8f, lateWaveWeightGrowth = 0f, spawnSpacing = 0.38f, armorGrowth = 0f,
         };
@@ -47,7 +47,7 @@ namespace Technomancer.Core
         public static EnemyDefinition Tank() => new EnemyDefinition
         {
             type = EnemyType.Tank, displayName = "Tank",
-            maxHealth = 150f, speed = 0.7f, armor = 1f, damageResistance = 0.1f, radius = 0.34f,
+            maxHealth = 150f, speed = 0.7f, armor = 1f, damageResistance = 0.1f, radius = 0.228f,
             creditReward = 9, scorePoints = 100, waveCost = 5, firstWave = 4,
             selectionWeight = 0.55f, lateWaveWeightGrowth = 0.25f, spawnSpacing = 1.1f, armorGrowth = 0.5f,
         };
@@ -55,7 +55,7 @@ namespace Technomancer.Core
         public static EnemyDefinition Armored() => new EnemyDefinition
         {
             type = EnemyType.Armored, displayName = "Armored",
-            maxHealth = 55f, speed = 1.05f, armor = 4f, damageResistance = 0.2f, radius = 0.27f,
+            maxHealth = 55f, speed = 1.05f, armor = 4f, damageResistance = 0.2f, radius = 0.181f,
             creditReward = 8, scorePoints = 50, waveCost = 8, firstWave = 8,
             selectionWeight = 0.45f, lateWaveWeightGrowth = 0.35f, spawnSpacing = 0.85f, armorGrowth = 1f,
         };

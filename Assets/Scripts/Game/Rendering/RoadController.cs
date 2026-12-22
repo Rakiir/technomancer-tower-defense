@@ -28,8 +28,8 @@ namespace Technomancer.Game
             _map = map;
             _mpb = new MaterialPropertyBlock();
             var b = new NeonMeshBuilder();
-            var pts = new List<Vector2>(map.Road.PointCount);
-            foreach (var p in map.Road.Points) pts.Add(p.ToV2());
+            // Drawn from the corners, not the dense samples, so every corner is a clean miter.
+            var pts = ToV2(map.Waypoints);
             float half = map.RoadWidth * 0.5f;
 
             // Lane fill (alpha blended)
@@ -40,8 +40,9 @@ namespace Technomancer.Game
             // Neon edges (additive)
             b.Clear();
             Color edge = Palette.Road.ToColor().WithAlpha(0.85f);
-            b.AddStroke(Offset(pts, half), false, 0.035f, edge.Whiten(0.25f), edge.WithAlpha(0.35f), 0.12f);
-            b.AddStroke(Offset(pts, -half), false, 0.035f, edge.Whiten(0.25f), edge.WithAlpha(0.35f), 0.12f);
+            foreach (float side in new[] { half, -half })
+                foreach (var piece in RoadOutline.Pieces(map.Waypoints, side))
+                    b.AddStroke(ToV2(piece), false, 0.035f, edge.Whiten(0.25f), edge.WithAlpha(0.35f), 0.12f);
             _edges = MeshObject.Create("RoadEdges", transform, b.ToMesh(null, "RoadEdges"), MaterialLibrary.Additive, SortOrder.Road);
 
             // Field border
@@ -56,8 +57,9 @@ namespace Technomancer.Game
             b.Clear();
             float boundary = half + settings.placementMargin;
             Color zone = Palette.Invalid.ToColor().WithAlpha(0.45f);
-            b.AddStroke(Offset(pts, boundary), false, 0.018f, zone, zone.WithAlpha(0.15f), 0.06f);
-            b.AddStroke(Offset(pts, -boundary), false, 0.018f, zone, zone.WithAlpha(0.15f), 0.06f);
+            foreach (float side in new[] { boundary, -boundary })
+                foreach (var piece in RoadOutline.Pieces(map.Waypoints, side, merge: true))
+                    b.AddStroke(ToV2(piece), false, 0.018f, zone, zone.WithAlpha(0.15f), 0.06f);
             Color zoneFill = Palette.Invalid.ToColor().WithAlpha(0.07f);
             b.AddStroke(pts, false, boundary * 2f, zoneFill, zoneFill.WithAlpha(0f), 0.01f);
             _buildZone = MeshObject.Create("BuildZone", transform, b.ToMesh(null, "BuildZone"), MaterialLibrary.Additive, SortOrder.BuildZone);
@@ -75,22 +77,25 @@ namespace Technomancer.Game
             _exit.transform.position = map.Exit.ToV3();
 
             // Flow chevrons
-            Mesh chevron = ShapeMeshCache.Get(ShapeId.Chevron, Palette.Road.ToColor().WithAlpha(0.5f), 0.2f, 0.03f, 0.06f, 0.4f, 0.4f);
+            Mesh chevron = ShapeMeshCache.Get(ShapeId.Chevron, Palette.Road.ToColor().WithAlpha(0.5f), 0.134f, 0.022f, 0.045f, 0.4f, 0.4f);
             int count = Mathf.CeilToInt(map.OnFieldLength / ChevronSpacing) + 1;
             for (int i = 0; i < count; i++)
                 _chevrons.Add(MeshObject.Create("Chevron", transform, chevron, MaterialLibrary.Additive, SortOrder.RoadFlow).transform);
         }
 
-        private static List<Vector2> Offset(List<Vector2> pts, float d)
+        private static List<Vector2> ToV2(IReadOnlyList<Vec2> pts)
         {
             var result = new List<Vector2>(pts.Count);
-            for (int i = 0; i < pts.Count; i++)
-            {
-                Vector2 prev = pts[Mathf.Max(0, i - 1)], next = pts[Mathf.Min(pts.Count - 1, i + 1)];
-                Vector2 dir = (next - prev).normalized;
-                result.Add(pts[i] + new Vector2(-dir.y, dir.x) * d);
-            }
+            foreach (var p in pts) result.Add(p.ToV2());
             return result;
+        }
+
+        /// <summary>True where the road runs beneath a later section, so its chevrons must not show on top of it.</summary>
+        private bool IsUnderpass(float distance)
+        {
+            for (int i = 0; i < _map.Underpasses.Count; i++)
+                if (Mathf.Abs(_map.Underpasses[i] - distance) < _map.RoadWidth) return true;
+            return false;
         }
 
         public void ShowBuildZone(bool show) => _buildZoneTarget = show ? 1f : 0f;
@@ -121,7 +126,7 @@ namespace Technomancer.Game
             {
                 float d = _map.EntranceDistance + 0.6f + i * ChevronSpacing + _flowOffset;
                 var tr = _chevrons[i];
-                bool on = d < _map.ExitDistance - 0.6f;
+                bool on = d < _map.ExitDistance - 0.6f && !IsUnderpass(d);
                 if (tr.gameObject.activeSelf != on) tr.gameObject.SetActive(on);
                 if (!on) continue;
                 Vec2 p = road.Sample(d, ref hint, out var dir);

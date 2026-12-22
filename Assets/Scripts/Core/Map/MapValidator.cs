@@ -78,28 +78,43 @@ namespace Technomancer.Core
             if (map.TurnCount < s.minTurns) result.Errors.Add("Too few turns: " + map.TurnCount);
             if (map.TurnCount > s.maxTurns) result.Errors.Add("Too many turns: " + map.TurnCount);
 
-            // No self-intersections / overlapping sections: samples far apart along the road
-            // must be at least minSectionSeparation apart in space.
-            float alongThreshold = Math.Max(3.2f, s.minSectionSeparation * 2.2f);
-            float minSep2 = s.minSectionSeparation * s.minSectionSeparation;
-            bool overlap = false;
-            for (int i = 0; i < road.PointCount && !overlap; i++)
+            // Corners: only turns of 15, 30, 45, 60, 75 or 90 degrees.
+            var pts = map.Waypoints;
+            for (int i = 1; i < pts.Count - 1; i++)
             {
-                Vec2 pi = road.Point(i);
-                float si = road.DistanceAt(i);
-                for (int j = i + 1; j < road.PointCount; j++)
-                {
-                    if (road.DistanceAt(j) - si < alongThreshold) continue;
-                    if (Vec2.SqrDistance(pi, road.Point(j)) < minSep2)
-                    {
-                        result.Errors.Add("Road sections overlap near " + pi);
-                        overlap = true;
-                        break;
-                    }
-                }
+                float turn = RoadShaper.TurnAt(pts, i);
+                if (RoadShaper.IsAllowedTurn(turn)) continue;
+                result.Errors.Add("Turn angle not allowed: " + turn.ToString("0.0"));
+                break;
             }
-            // Explicit segment intersection check (catches crossings regardless of sampling).
-            if (!overlap && HasSelfIntersection(road)) result.Errors.Add("Road self-intersects");
+            for (int i = 0; i < pts.Count - 1; i++)
+            {
+                if (Vec2.Distance(pts[i], pts[i + 1]) >= s.minLegLength - 1e-3f) continue;
+                result.Errors.Add("Leg too short near " + pts[i]);
+                break;
+            }
+
+            // Sections may cross, but only at a clear angle; otherwise they must stay apart.
+            if (map.CrossingCount > s.maxCrossings) result.Errors.Add("Too many crossings: " + map.CrossingCount);
+            bool clash = false;
+            for (int i = 0; i < pts.Count - 1 && !clash; i++)
+                for (int j = i + 2; j < pts.Count - 1 && !clash; j++)
+                    clash = !RoadShaper.LegsCompatible(pts[i], pts[i + 1], pts[j], pts[j + 1], s, out _);
+            if (clash) result.Errors.Add("Road sections too close together");
+
+            // The portals need clear ground: only the first or last leg may touch them.
+            float portalClearance = s.portalRadius + half;
+            for (int i = 0; i < pts.Count - 1; i++)
+            {
+                bool blocksEntrance = i > 0 && MathUtil.DistancePointSegment(map.Entrance, pts[i], pts[i + 1]) < portalClearance;
+                bool blocksExit = i < pts.Count - 2 && MathUtil.DistancePointSegment(map.Exit, pts[i], pts[i + 1]) < portalClearance;
+                if (!blocksEntrance && !blocksExit) continue;
+                result.Errors.Add("Road runs through a portal");
+                break;
+            }
+
+            // The space check is by far the slowest, so skip it for roads that already failed.
+            if (!result.IsValid) return result;
 
             // Buildable space.
             ComputeBuildableSpace(map, s, out float fraction, out int spots);
@@ -111,24 +126,6 @@ namespace Technomancer.Core
             if (spots < s.minUsefulBuildSpots) result.Errors.Add("Too few build spots near the road: " + spots);
 
             return result;
-        }
-
-        public static bool HasSelfIntersection(RoadPath road)
-        {
-            int n = road.PointCount;
-            for (int i = 0; i < n - 1; i++)
-            {
-                Vec2 a = road.Point(i), b = road.Point(i + 1);
-                for (int j = i + 2; j < n - 1; j++)
-                {
-                    Vec2 c = road.Point(j), d = road.Point(j + 1);
-                    // Quick reject by bounding boxes.
-                    if (Math.Max(a.x, b.x) < Math.Min(c.x, d.x) || Math.Max(c.x, d.x) < Math.Min(a.x, b.x)) continue;
-                    if (Math.Max(a.y, b.y) < Math.Min(c.y, d.y) || Math.Max(c.y, d.y) < Math.Min(a.y, b.y)) continue;
-                    if (MathUtil.SegmentsIntersect(a, b, c, d)) return true;
-                }
-            }
-            return false;
         }
 
         /// <summary>

@@ -92,8 +92,8 @@ namespace Technomancer.Game
             var def = _session.Config.Tower(type);
             Color c = Palette.ForTower(type).ToColor();
             float r = _session.Config.map.towerRadius;
-            MeshObject.SetMesh(_ghostBase, ShapeMeshCache.Get(ShapeId.TowerBase, c.WithAlpha(0.75f), r, 0.03f, 0.08f));
-            MeshObject.SetMesh(_ghostHead, ShapeMeshCache.Get(ShapeLibrary.HeadFor(type), c.WithAlpha(0.8f), r, 0.04f, 0.09f));
+            MeshObject.SetMesh(_ghostBase, ShapeMeshCache.Get(ShapeId.TowerBase, c.WithAlpha(0.75f), r, 0.02f, 0.054f));
+            MeshObject.SetMesh(_ghostHead, ShapeMeshCache.Get(ShapeLibrary.HeadFor(type), c.WithAlpha(0.8f), r, 0.027f, 0.06f));
             _ghostHead.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
             _ghostRangeCached = -1f; // force refresh for the new tower type
             UpdateGhostVisual(def.range);
@@ -184,7 +184,7 @@ namespace Technomancer.Game
             {
                 _pointerOnField = false;
                 if (input.IsDrag || input.Cancelled) return;
-                Select(_session.TowerAt(world, 0.25f));
+                Select(_session.TowerAt(world, 0.39f)); // keeps the tap area comfortable for a small tower;
             }
         }
 

@@ -7,27 +7,30 @@ namespace Technomancer.Core
     {
         public float fieldWidth = 10f;
         public float fieldHeight = 15f;
-        public float roadWidth = 0.8f;
+        public float roadWidth = 0.536f;
         /// <summary>Extra no-build boundary around the road edge.</summary>
-        public float placementMargin = 0.2f;
-        public float towerRadius = 0.42f;
+        public float placementMargin = 0.134f;
+        public float towerRadius = 0.281f;
         /// <summary>Distance between the field border and the outermost road centre line.</summary>
-        public float edgeMargin = 0.85f;
-        public float cornerRadius = 1.1f;
+        public float edgeMargin = 0.6f;
         public float minRoadLength = 24f;
         public float maxRoadLength = 85f;
-        public int minTurns = 2;
-        public int maxTurns = 12;
-        /// <summary>Minimum centre-line distance between road sections that are far apart along the road.</summary>
-        public float minSectionSeparation = 1.5f;
+        /// <summary>Allowed number of corners. Each one turns the road by 15, 30, 45, 60, 75 or 90 degrees.</summary>
+        public int minTurns = 8;
+        public int maxTurns = 16;
+        /// <summary>Shortest straight leg between two corners. At least minSectionSeparation, so U-turns stay open.</summary>
+        public float minLegLength = 1.1f;
+        /// <summary>Minimum centre-line distance between road sections that do not cross.</summary>
+        public float minSectionSeparation = 1f;
+        /// <summary>How often a road may cross itself, and the smallest angle at which it may do so.</summary>
+        public int maxCrossings = 3;
+        public float minCrossingAngle = 45f;
         /// <summary>Minimum fraction of the field where a tower centre can legally be placed.</summary>
         public float minBuildableFraction = 0.20f;
         /// <summary>Minimum number of tower-sized build spots within strike range of the road.</summary>
         public int minUsefulBuildSpots = 28;
-        public float portalRadius = 0.75f;
-        public int maxGenerationAttempts = 40;
-        /// <summary>Random displacement of pattern waypoints, as a fraction of the field size.</summary>
-        public float waypointJitter = 0.035f;
+        public float portalRadius = 0.5f;
+        public int maxGenerationAttempts = 120;
     }
 
     [Serializable]
