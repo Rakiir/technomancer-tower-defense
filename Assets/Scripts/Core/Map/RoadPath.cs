@@ -103,29 +103,22 @@ namespace Technomancer.Core
             return best;
         }
 
-        /// <summary>Resamples a polyline at (approximately) uniform spacing.</summary>
-        public static List<Vec2> Resample(IList<Vec2> poly, float spacing)
+        /// <summary>
+        /// Splits every leg of a polyline into equal steps of about <paramref name="spacing"/>. All original
+        /// points are kept, so corners stay exact.
+        /// </summary>
+        public static List<Vec2> Subdivide(IList<Vec2> poly, float spacing)
         {
             var result = new List<Vec2>();
             if (poly.Count == 0) return result;
             result.Add(poly[0]);
-            float carry = 0f;
             for (int i = 0; i < poly.Count - 1; i++)
             {
                 Vec2 a = poly[i], b = poly[i + 1];
-                float len = Vec2.Distance(a, b);
-                if (len < 1e-6f) continue;
-                float d = spacing - carry;
-                while (d <= len)
-                {
-                    result.Add(Vec2.Lerp(a, b, d / len));
-                    d += spacing;
-                }
-                carry = len - (d - spacing);
+                int steps = Math.Max(1, (int)Math.Round(Vec2.Distance(a, b) / spacing));
+                for (int k = 1; k < steps; k++) result.Add(Vec2.Lerp(a, b, k / (float)steps));
+                result.Add(b);
             }
-            Vec2 end = poly[poly.Count - 1];
-            if (Vec2.Distance(result[result.Count - 1], end) > spacing * 0.25f) result.Add(end);
-            else result[result.Count - 1] = end;
             return result;
         }
     }

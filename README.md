@@ -12,8 +12,8 @@ procedurally generated roads, six towers with branching upgrades, and endless wa
 
 <table>
   <tr>
-    <td align="center"><a href="docs/screenshots/late-battle.png"><img src="docs/screenshots/late-battle.png" alt="Wave 21 with all six towers and all four enemy types on the field" width="240"></a><br>Late battle</td>
-    <td align="center"><a href="docs/screenshots/early-battle.png"><img src="docs/screenshots/early-battle.png" alt="Wave 11 with a laser beam hitting a column of tanks" width="240"></a><br>Laser firing</td>
+    <td align="center"><a href="docs/screenshots/late-battle.png"><img src="docs/screenshots/late-battle.png" alt="Wave 32 on a road that crosses itself, with all six towers and all four enemy types" width="240"></a><br>Late battle</td>
+    <td align="center"><a href="docs/screenshots/early-battle.png"><img src="docs/screenshots/early-battle.png" alt="Wave 16 with a laser beam hitting a column of enemies" width="240"></a><br>Laser firing</td>
     <td align="center"><a href="docs/screenshots/build.png"><img src="docs/screenshots/build.png" alt="The build bar with all six towers before wave 1" width="240"></a><br>Build bar</td>
   </tr>
   <tr>
@@ -48,7 +48,8 @@ Technomancer Tower Defense is free and open source, and it will stay that way:
 
 ## How to play
 
-Enemies enter through the summoning portal and follow the road to the exit core. Each one that escapes
+Enemies enter through the summoning portal and follow the road to the exit core. The road turns 8 to 16 times and may
+cross itself. At a crossing, enemies always go straight on. Each one that escapes
 costs a life. You start with 20 lives, and the run ends when they run out. Waves are endless. Survive as long as you can
 and chase a place on your local top 10.
 
@@ -109,7 +110,7 @@ The gameplay simulation is an engine-independent C# library (`Assets/Scripts/Cor
 plain .NET as well as inside Unity's Test Runner (EditMode).
 
 ```sh
-dotnet test Tests/Technomancer.Core.Tests          # 83 NUnit tests (maps, combat, upgrades, waves, saves, flow, audio)
+dotnet test Tests/Technomancer.Core.Tests          # 89 NUnit tests (maps, combat, upgrades, waves, saves, flow, audio)
 dotnet build Tests/UnityCompileCheck               # compiles the Unity layer against Unity reference assemblies
 dotnet run --project tools/SimLab -- maps 2000     # generates and validates 2,000 procedural maps
 dotnet run --project tools/SimLab -- sim 6 mixed   # headless bot plays full runs for balance checks
@@ -163,8 +164,10 @@ Every gameplay number is data, not code:
 - In Unity, edit the assets in `Assets/Resources/Config` (one per tower and enemy, plus `Waves` and `Balance`).
   Use **Technomancer → Validate Config Assets** to check them. Invalid or missing assets fall back to the
   built-in defaults with a console error, so a bad edit can never break the game.
+- `minTurns` and `maxTurns` in the `Balance` asset's map settings set how many turns a road has (8 to 16).
 - The built-in defaults live in `Assets/Scripts/Core/Config/DefaultGameConfig.cs` and `Settings.cs`.
-  Regenerate the assets from them with **Technomancer → Generate Default Config Assets**.
+  Regenerate the assets from them with **Technomancer → Generate Default Config Assets**. Do this after pulling
+  a change to the defaults, because existing assets keep their old values.
 
 ## Project layout
 

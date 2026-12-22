@@ -25,13 +25,13 @@ namespace Technomancer.Game
             float scale;
             switch (p.SourceType)
             {
-                case TowerType.Railgun: scale = 0.32f; break;
-                case TowerType.Sniper: scale = 0.3f; break;
-                case TowerType.Burst: scale = 0.45f + p.AoeRadius * 0.2f; break;
-                default: scale = 0.22f; break;
+                case TowerType.Railgun: scale = 0.21f; break;
+                case TowerType.Sniper: scale = 0.2f; break;
+                case TowerType.Burst: scale = 0.3f + p.AoeRadius * 0.13f; break;
+                default: scale = 0.15f; break;
             }
             if (p.SourceSpecialization != Specialization.None) scale *= 1.15f;
-            MeshObject.SetMesh(_r, ShapeMeshCache.Get(ShapeLibrary.ProjectileFor(p.SourceType), color, scale, 0.05f, 0.08f, 0.5f, 0.6f));
+            MeshObject.SetMesh(_r, ShapeMeshCache.Get(ShapeLibrary.ProjectileFor(p.SourceType), color, scale, 0.034f, 0.054f, 0.5f, 0.6f));
             gameObject.SetActive(true);
             Sync();
         }

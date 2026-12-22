@@ -12,7 +12,7 @@ namespace Technomancer.Core
         public RoadPath Road { get; internal set; }
         public RoadSpatialIndex RoadIndex { get; internal set; }
         public float RoadWidth { get; internal set; }
-        /// <summary>World-space waypoints before smoothing (useful for debugging and rendering accents).</summary>
+        /// <summary>World-space corners of the road, including its two off-screen or core end points.</summary>
         public List<Vec2> Waypoints { get; internal set; }
         /// <summary>Where the road crosses into the visible field.</summary>
         public Vec2 Entrance { get; internal set; }
@@ -24,6 +24,12 @@ namespace Technomancer.Core
         public float ExitDistance { get; internal set; }
         public float OnFieldLength => ExitDistance - EntranceDistance;
         public int TurnCount { get; internal set; }
+        /// <summary>
+        /// Distances along the road where it passes under a later section of itself, one per crossing.
+        /// Enemies follow the road by distance, so they always go straight on at a crossing.
+        /// </summary>
+        public IReadOnlyList<float> Underpasses { get; internal set; }
+        public int CrossingCount => Underpasses.Count;
         public float BuildableFraction { get; internal set; }
         public int UsefulBuildSpots { get; internal set; }
         public bool UsedFallback { get; internal set; }

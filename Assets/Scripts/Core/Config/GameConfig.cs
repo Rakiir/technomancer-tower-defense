@@ -48,6 +48,8 @@ namespace Technomancer.Core
                 if (e.waveCost <= 0) errors.Add(e.displayName + ": wave cost must be positive");
                 if (e.damageResistance < 0 || e.damageResistance > 0.9f) errors.Add(e.displayName + ": resistance must be in [0, 0.9]");
             }
+            if (map.minTurns < 1 || map.maxTurns < map.minTurns) errors.Add("Map turns must satisfy 1 <= minTurns <= maxTurns");
+            if (map.minLegLength < map.minSectionSeparation) errors.Add("Map minLegLength must be at least minSectionSeparation");
             if (economy.startingLives <= 0) errors.Add("Starting lives must be positive");
             if (economy.sellRefundFraction < 0 || economy.sellRefundFraction > 1) errors.Add("Sell refund must be within [0,1]");
             if (simulation.fixedTimeStep <= 0) errors.Add("Fixed time step must be positive");

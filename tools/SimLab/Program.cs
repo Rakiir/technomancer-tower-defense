@@ -30,6 +30,8 @@ static class Program
         var cfg = DefaultGameConfig.Create();
         var gen = new MapGenerator(cfg.map);
         var patterns = new Dictionary<string, int>();
+        var turnCounts = new SortedDictionary<int, int>();
+        var crossingCounts = new SortedDictionary<int, int>();
         var failures = new Dictionary<string, int>();
         int fallback = 0; long attempts = 0; float minBuild = 1, minLen = 999, maxLen = 0; int minSpots = 9999;
         var sw = System.Diagnostics.Stopwatch.StartNew();
@@ -42,6 +44,8 @@ static class Program
             if (m.UsedFallback) fallback++;
             attempts += m.Attempt + 1;
             patterns[m.PatternName] = patterns.GetValueOrDefault(m.PatternName) + 1;
+            turnCounts[m.TurnCount] = turnCounts.GetValueOrDefault(m.TurnCount) + 1;
+            crossingCounts[m.CrossingCount] = crossingCounts.GetValueOrDefault(m.CrossingCount) + 1;
             minBuild = Math.Min(minBuild, m.BuildableFraction);
             minLen = Math.Min(minLen, m.OnFieldLength); maxLen = Math.Max(maxLen, m.OnFieldLength);
             minSpots = Math.Min(minSpots, m.UsefulBuildSpots);
@@ -52,8 +56,14 @@ static class Program
         var rejectByPattern = new Dictionary<string, int>();
         for (int i = 0; i < 3000; i++)
         {
-            int pi = i % 6;
+            int pi = i % RoadPatterns.Names.Length;
             var c = gen.BuildCandidate(pi, Rng.Derive(i, 5), i, 0);
+            if (c == null)
+            {
+                string name = RoadPatterns.Names[pi];
+                rejectByPattern[name] = rejectByPattern.GetValueOrDefault(name) + 1;
+                continue;
+            }
             var v = MapValidator.Validate(c, cfg.map);
             if (!v.IsValid)
             {
@@ -67,8 +77,10 @@ static class Program
         }
         Console.WriteLine($"maps={count} fallback={fallback} avgAttempts={(double)attempts / count:0.00} time={sw.ElapsedMilliseconds}ms ({sw.ElapsedMilliseconds / (double)count:0.0}ms/map)");
         Console.WriteLine($"minBuildable={minBuild:0.00} minUsefulSpots={minSpots} length=[{minLen:0.0},{maxLen:0.0}]");
+        Console.WriteLine("turns: " + string.Join(" ", turnCounts.Select(kv => $"{kv.Key}:{kv.Value}")));
+        Console.WriteLine("crossings: " + string.Join(" ", crossingCounts.Select(kv => $"{kv.Key}:{kv.Value}")));
         foreach (var kv in patterns.OrderBy(k => k.Key)) Console.WriteLine($"  pattern {kv.Key}: {kv.Value}");
-        Console.WriteLine("candidate rejection rate per pattern (of 500):");
+        Console.WriteLine($"candidate rejection rate per pattern (of {3000 / RoadPatterns.Names.Length}):");
         foreach (var kv in rejectByPattern.OrderBy(k => k.Key)) Console.WriteLine($"  {kv.Key}: {kv.Value}");
         foreach (var kv in failures.OrderByDescending(k => k.Value).Take(25)) Console.WriteLine($"  {kv.Value,5}  {kv.Key}");
         return 0;
@@ -82,6 +94,7 @@ static class Program
         for (int i = 0; i < n; i++)
         {
             var c = gen.BuildCandidate(pattern, Rng.Derive(i, 5), i, 0);
+            if (c == null) { Console.WriteLine($"{i}: pattern does not fit"); continue; }
             var v = MapValidator.Validate(c, cfg.map);
             Console.WriteLine($"{i}: {v}");
             File.WriteAllText(Path.Combine(outDir, $"cand_{pattern}_{i}.svg"), RenderSvg(c, cfg, null));
@@ -118,7 +131,7 @@ static class Program
                 if (rules.IsTerrainBuildable(new Vec2(x, y)))
                     sb.Append($"<rect x='{F((x - 0.125f) * s)}' y='{F((m.Field.Height - y - 0.125f) * s)}' width='{F(0.25f * s)}' height='{F(0.25f * s)}' fill='#1d2550'/>");
         var pts = string.Join(" ", m.Road.Points.Select(p => $"{F(p.x * s)},{F((m.Field.Height - p.y) * s)}"));
-        sb.Append($"<polyline points='{pts}' fill='none' stroke='#2a1846' stroke-width='{F(cfg.map.roadWidth * s)}' stroke-linejoin='round'/>");
+        sb.Append($"<polyline points='{pts}' fill='none' stroke='#2a1846' stroke-width='{F(cfg.map.roadWidth * s)}' stroke-linejoin='miter'/>");
         sb.Append($"<polyline points='{pts}' fill='none' stroke='#b05cff' stroke-width='2'/>");
         sb.Append($"<circle cx='{F(m.Entrance.x * s)}' cy='{F((m.Field.Height - m.Entrance.y) * s)}' r='{F(cfg.map.portalRadius * s)}' fill='none' stroke='#3cffb4' stroke-width='3'/>");
         sb.Append($"<circle cx='{F(m.Exit.x * s)}' cy='{F((m.Field.Height - m.Exit.y) * s)}' r='{F(cfg.map.portalRadius * s)}' fill='none' stroke='#ff1f4b' stroke-width='3'/>");
@@ -127,7 +140,7 @@ static class Program
             foreach (var t in session.Towers)
                 sb.Append($"<circle cx='{F(t.Position.x * s)}' cy='{F((m.Field.Height - t.Position.y) * s)}' r='{F(cfg.map.towerRadius * s)}' fill='#00f6ff' opacity='0.8'/>");
         }
-        sb.Append($"<text x='6' y='{F(H + 20)}' fill='white' font-family='monospace' font-size='14'>seed {m.Seed} {m.PatternName} len {m.OnFieldLength:0.0} turns {m.TurnCount} build {m.BuildableFraction:0.00} spots {m.UsefulBuildSpots}{(m.UsedFallback ? " FALLBACK" : "")}</text>");
+        sb.Append($"<text x='6' y='{F(H + 20)}' fill='white' font-family='monospace' font-size='14'>seed {m.Seed} {m.PatternName} len {m.OnFieldLength:0.0} turns {m.TurnCount} cross {m.CrossingCount} build {m.BuildableFraction:0.00} spots {m.UsefulBuildSpots}{(m.UsedFallback ? " FALLBACK" : "")}</text>");
         sb.Append("</svg>");
         return sb.ToString();
     }

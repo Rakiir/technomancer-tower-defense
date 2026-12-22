@@ -39,13 +39,13 @@ namespace Technomancer.Game
             _color = Palette.ForTower(t.Type).ToColor();
             float r = map.towerRadius;
             transform.position = t.Position.ToV3();
-            _base = MeshObject.Create("Base", transform, ShapeMeshCache.Get(ShapeId.TowerBase, _color.WithAlpha(0.85f), r, 0.03f, 0.08f, 0.2f), MaterialLibrary.Additive, SortOrder.TowerBase);
-            _glyph = MeshObject.Create("Glyph", transform, ShapeMeshCache.Get(ShapeId.TowerGlyphRing, _color.WithAlpha(0.55f), r, 0.025f, 0.06f, 0.1f), MaterialLibrary.Additive, SortOrder.TowerBase + 1);
-            _head = MeshObject.Create("Head", transform, ShapeMeshCache.Get(ShapeLibrary.HeadFor(t.Type), _color, r, 0.04f, 0.09f), MaterialLibrary.Additive, SortOrder.TowerHead);
+            _base = MeshObject.Create("Base", transform, ShapeMeshCache.Get(ShapeId.TowerBase, _color.WithAlpha(0.85f), r, 0.02f, 0.054f, 0.2f), MaterialLibrary.Additive, SortOrder.TowerBase);
+            _glyph = MeshObject.Create("Glyph", transform, ShapeMeshCache.Get(ShapeId.TowerGlyphRing, _color.WithAlpha(0.55f), r, 0.017f, 0.04f, 0.1f), MaterialLibrary.Additive, SortOrder.TowerBase + 1);
+            _head = MeshObject.Create("Head", transform, ShapeMeshCache.Get(ShapeLibrary.HeadFor(t.Type), _color, r, 0.027f, 0.06f), MaterialLibrary.Additive, SortOrder.TowerHead);
             _emblem = MeshObject.Create("Emblem", transform, null, MaterialLibrary.Additive, SortOrder.TowerHead + 1);
             _pips = MeshObject.Create("Pips", transform, null, MaterialLibrary.Additive, SortOrder.TowerHead + 1);
             _range = MeshObject.Create("Range", transform, null, MaterialLibrary.Additive, SortOrder.Range);
-            _select = MeshObject.Create("Select", transform, ShapeMeshCache.Get(ShapeId.PortalEntrance, Palette.White.ToColor().WithAlpha(0.7f), r * 1.35f, 0.02f, 0.05f), MaterialLibrary.Additive, SortOrder.Range + 1);
+            _select = MeshObject.Create("Select", transform, ShapeMeshCache.Get(ShapeId.PortalEntrance, Palette.White.ToColor().WithAlpha(0.7f), r * 1.35f, 0.016f, 0.04f), MaterialLibrary.Additive, SortOrder.Range + 1);
             _select.enabled = false;
             _range.enabled = false;
 
@@ -86,14 +86,14 @@ namespace Technomancer.Game
                 _emblem.enabled = true;
                 ShapeId id = t.Specialization == Specialization.PathA ? ShapeId.EmblemPathA : ShapeId.EmblemPathB;
                 Color c = t.Specialization == Specialization.PathA ? _color.Whiten(0.45f) : _color;
-                MeshObject.SetMesh(_emblem, ShapeMeshCache.Get(id, c, r * (t.Level >= 3 ? 1.08f : 1f), t.Level >= 3 ? 0.04f : 0.03f, 0.08f, 0.4f, 0.7f));
+                MeshObject.SetMesh(_emblem, ShapeMeshCache.Get(id, c, r * (t.Level >= 3 ? 1.08f : 1f), t.Level >= 3 ? 0.027f : 0.02f, 0.054f, 0.4f, 0.7f));
             }
             // Level pips below the tower.
             var b = new NeonMeshBuilder();
             for (int i = 0; i < t.Level; i++)
             {
-                float x = (i - (t.Level - 1) * 0.5f) * 0.14f;
-                b.AddDisc(new Vector2(x, -r - 0.13f), 0.035f, Color.white, _color.WithAlpha(0.8f), 0.05f, 10);
+                float x = (i - (t.Level - 1) * 0.5f) * 0.094f;
+                b.AddDisc(new Vector2(x, -r - 0.087f), 0.024f, Color.white, _color.WithAlpha(0.8f), 0.034f, 10);
             }
             MeshObject.SetMesh(_pips, b.ToMesh(_pips.GetComponent<MeshFilter>().sharedMesh, "Pips"));
             MeshObject.SetMesh(_range, ShapeMeshCache.Get(ShapeId.RingThin, Palette.White.ToColor().WithAlpha(0.45f), t.Stats.range, 0.025f, 0.08f, 0.3f, 0.4f));
@@ -138,11 +138,11 @@ namespace Technomancer.Game
                     break;
                 case TowerType.MachineGun:
                     _head.transform.localRotation = Quaternion.Euler(0f, 0f, aim);
-                    _head.transform.localPosition = -dir * 0.04f * kick;
+                    _head.transform.localPosition = -dir * 0.027f * kick;
                     break;
                 default:
                     _head.transform.localRotation = Quaternion.Euler(0f, 0f, aim);
-                    _head.transform.localPosition = -dir * 0.09f * kick;
+                    _head.transform.localPosition = -dir * 0.06f * kick;
                     break;
             }
 
