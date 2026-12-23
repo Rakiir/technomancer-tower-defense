@@ -15,7 +15,7 @@ namespace Technomancer.Core
         public float edgeMargin = 0.6f;
         public float minRoadLength = 22f;
         public float maxRoadLength = 85f;
-        /// <summary>Allowed number of corners. All corners of a map share one angle (15 to 90 degrees).</summary>
+        /// <summary>Allowed number of corners. They share one angle (15 to 90 degrees). Hand-designed shapes are exempt.</summary>
         public int minTurns = 8;
         public int maxTurns = 16;
         /// <summary>Shortest straight leg between two corners. At least minSectionSeparation, so U-turns stay open.</summary>
@@ -27,6 +27,8 @@ namespace Technomancer.Core
         /// <summary>How often a road may cross itself, and the smallest angle at which it may do so.</summary>
         public int maxCrossings = 3;
         public float minCrossingAngle = 45f;
+        /// <summary>The same limit for hand-designed shapes, where three sections may meet in one point (three crossings).</summary>
+        public int maxShapeCrossings = 9;
         /// <summary>Minimum fraction of the field where a tower centre can legally be placed.</summary>
         public float minBuildableFraction = 0.20f;
         /// <summary>Minimum number of tower-sized build spots within strike range of the road.</summary>

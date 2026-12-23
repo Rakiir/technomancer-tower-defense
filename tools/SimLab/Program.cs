@@ -48,7 +48,7 @@ static class Program
             attempts += m.Attempt + 1;
             patterns[m.PatternName] = patterns.GetValueOrDefault(m.PatternName) + 1;
             turnCounts[m.TurnCount] = turnCounts.GetValueOrDefault(m.TurnCount) + 1;
-            string combo = m.TurnAngle + " degrees, " + m.PatternName;
+            string combo = m.IsShape ? "shape, " + m.PatternName : m.TurnAngle + " degrees, " + m.PatternName;
             combos[combo] = combos.GetValueOrDefault(combo) + 1;
             angleCounts[m.TurnAngle] = angleCounts.GetValueOrDefault(m.TurnAngle) + 1;
             crossingCounts[m.CrossingCount] = crossingCounts.GetValueOrDefault(m.CrossingCount) + 1;

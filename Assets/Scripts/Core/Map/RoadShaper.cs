@@ -44,6 +44,41 @@ namespace Technomancer.Core
             return MathUtil.SegmentSegmentDistance(a, b, c, d) >= s.minSectionSeparation;
         }
 
+        /// <summary>
+        /// The same rule for the free forms in <see cref="RoadShapes"/>, whose curves consist of many short legs.
+        /// Legs may come close to each other along one bend and around a crossing.
+        /// </summary>
+        public static bool ShapeSectionsClear(IList<Vec2> pts, MapSettings s)
+        {
+            float bend = 1.2f * s.minSectionSeparation, around = 2f * s.minSectionSeparation;
+            int legs = pts.Count - 1;
+            var walked = new float[pts.Count];
+            for (int i = 1; i < pts.Count; i++) walked[i] = walked[i - 1] + Vec2.Distance(pts[i - 1], pts[i]);
+            var crossings = new List<Vec2>(); // the two distances along the road at which it meets itself
+            for (int i = 0; i < legs; i++)
+                for (int j = i + 2; j < legs; j++)
+                {
+                    if (!MathUtil.SegmentsIntersect(pts[i], pts[i + 1], pts[j], pts[j + 1])) continue;
+                    Vec2 a = pts[i + 1] - pts[i], b = pts[j + 1] - pts[j], gap = pts[j] - pts[i];
+                    if (AcuteAngle(a, b) < s.minCrossingAngle - AngleTolerance) return false;
+                    float cross = Vec2.Cross(a, b);
+                    crossings.Add(new Vec2(walked[i] + a.Magnitude * Vec2.Cross(gap, b) / cross, walked[j] + b.Magnitude * Vec2.Cross(gap, a) / cross));
+                }
+            if (crossings.Count > s.maxShapeCrossings) return false;
+            for (int i = 0; i < legs; i++)
+                for (int j = i + 2; j < legs; j++)
+                {
+                    if (walked[j] - walked[i + 1] < bend) continue;
+                    if (MathUtil.SegmentSegmentDistance(pts[i], pts[i + 1], pts[j], pts[j + 1]) >= s.minSectionSeparation) continue;
+                    bool atCrossing = false;
+                    foreach (Vec2 x in crossings)
+                        atCrossing |= x.x > walked[i] - around && x.x < walked[i + 1] + around
+                            && x.y > walked[j] - around && x.y < walked[j + 1] + around;
+                    if (!atCrossing) return false;
+                }
+            return true;
+        }
+
         private static float AcuteAngle(Vec2 u, Vec2 v)
         {
             double cos = Math.Abs(Vec2.Dot(u, v)) / Math.Max(1e-9, u.Magnitude * v.Magnitude);

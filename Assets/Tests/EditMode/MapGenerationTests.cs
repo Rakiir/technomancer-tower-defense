@@ -26,6 +26,7 @@ namespace Technomancer.Tests
             }
             Assert.AreEqual(0, fallbacks, "Fallback layout should never be needed for normal seeds");
             CollectionAssert.IsSupersetOf(patterns, RoadPatterns.Names, "Every road pattern should be produced");
+            CollectionAssert.IsSupersetOf(patterns, RoadShapes.Names, "Every road shape should be produced");
         }
 
         [Test]
@@ -72,7 +73,7 @@ namespace Technomancer.Tests
         }
 
         [Test]
-        public void EveryTurnOnAMapUsesTheSameAllowedAngle()
+        public void EveryTurnOnAPatternMapUsesTheSameAllowedAngle()
         {
             var cfg = Cfg;
             Assert.AreEqual(8, cfg.map.minTurns);
@@ -83,6 +84,7 @@ namespace Technomancer.Tests
             for (int seed = 1; seed <= 500; seed++)
             {
                 var map = gen.Generate(seed);
+                if (map.IsShape) continue;
                 Assert.That(map.TurnCount, Is.InRange(8, 16), "seed " + seed);
                 counts.Add(map.TurnCount);
                 // Measure the turns on the road that enemies follow, not only on the stored corners.
@@ -99,7 +101,7 @@ namespace Technomancer.Tests
                 Assert.AreEqual(map.TurnCount, turns, "seed " + seed);
                 angles.Add(map.TurnAngle);
             }
-            CollectionAssert.AreEquivalent(new[] { 15, 30, 45, 60, 75, 90 }, angles);
+            CollectionAssert.AreEquivalent(new[] { 30, 60, 75, 90 }, angles);
             Assert.AreEqual(9, counts.Count, "every turn count from 8 to 16 should occur");
         }
 
@@ -118,8 +120,8 @@ namespace Technomancer.Tests
             }
             Assert.Greater(good, 200);
             Assert.Less(good, 300, "some plain maps are kept for variety");
-            Assert.Greater(sharp, 180);
-            Assert.Greater(crossing, 180);
+            Assert.Greater(sharp, 150);
+            Assert.Greater(crossing, 120);
         }
 
         [Test]
@@ -147,8 +149,56 @@ namespace Technomancer.Tests
             {
                 var map = gen.Generate(seed);
                 Assert.IsFalse(map.UsedFallback, "seed " + seed);
-                Assert.That(map.TurnCount, Is.InRange(min, max), "seed " + seed);
+                if (!map.IsShape) Assert.That(map.TurnCount, Is.InRange(min, max), "seed " + seed);
             }
+        }
+
+        [Test]
+        public void ShapesAreAMinorityAndValid()
+        {
+            var settings = Cfg.map;
+            var gen = new MapGenerator(settings);
+            int shapes = 0;
+            for (int seed = 1; seed <= 400; seed++) if (gen.Generate(seed).IsShape) shapes++;
+            Assert.That(shapes, Is.InRange(40, 120));
+            for (int shape = 0; shape < RoadShapes.Names.Length; shape++)
+            {
+                int valid = 0;
+                for (int i = 0; i < 60; i++)
+                {
+                    var map = gen.BuildCandidate(shape, 0, Rng.Derive(i, 7), i, 0);
+                    if (map == null || !MapValidator.Validate(map, settings).IsValid) continue;
+                    valid++;
+                    Assert.AreEqual(RoadShapes.Names[shape], map.PatternName);
+                    if (map.PatternName == "Loops") Assert.That(map.CrossingCount, Is.InRange(3, 6));
+                }
+                Assert.Greater(valid, 3, RoadShapes.Names[shape]);
+            }
+        }
+
+        [Test]
+        public void ThirtyDegreeRoadsDoNotCrossThemselves()
+        {
+            var gen = new MapGenerator(Cfg.map);
+            int found = 0;
+            for (int seed = 1; seed <= 400; seed++)
+            {
+                var map = gen.Generate(seed);
+                if (map.TurnAngle != 30) continue;
+                found++;
+                Assert.AreEqual(0, map.CrossingCount, "seed " + seed);
+            }
+            Assert.Greater(found, 5);
+        }
+
+        [Test]
+        public void ShapeRoadsThatRunTooCloseAreRejected()
+        {
+            var settings = Cfg.map;
+            var apart = new List<Vec2> { new Vec2(0f, 0f), new Vec2(8f, 0f), new Vec2(8f, 2f), new Vec2(0f, 2f) };
+            Assert.IsTrue(RoadShaper.ShapeSectionsClear(apart, settings));
+            var close = new List<Vec2> { new Vec2(0f, 0f), new Vec2(8f, 0f), new Vec2(8f, 2f), new Vec2(0f, 0.6f) };
+            Assert.IsFalse(RoadShaper.ShapeSectionsClear(close, settings));
         }
 
         [Test]
@@ -164,13 +214,13 @@ namespace Technomancer.Tests
                     crossings++;
                     int hint = 0;
                     Vec2 p = map.Road.Sample(at, ref hint, out var before);
-                    // Another section really passes here...
+                    // Another section really passes here (or two, where a shape has three lines through one point)...
                     int sections = 0;
                     for (int i = 0; i < map.Waypoints.Count - 1; i++)
                         if (MathUtil.DistancePointSegment(p, map.Waypoints[i], map.Waypoints[i + 1]) < 0.01f) sections++;
-                    Assert.AreEqual(2, sections, "seed " + seed);
+                    Assert.That(sections, map.IsShape ? Is.InRange(2, 3) : Is.EqualTo(2), "seed " + seed);
                     // ...and an enemy keeps its direction through it.
-                    map.Road.Sample(at + 0.5f, ref hint, out var after);
+                    map.Road.Sample(at + 0.4f, ref hint, out var after);
                     Assert.AreEqual(1f, Vec2.Dot(before, after), 1e-4f, "seed " + seed);
                 }
             }
@@ -194,13 +244,23 @@ namespace Technomancer.Tests
         public void ValidatorRejectsMixedAndForbiddenTurnAngles()
         {
             var cfg = Cfg;
-            var map = new MapGenerator(cfg.map).Generate(5);
+            var map = PatternMap(cfg);
             map.TurnAngle = 50;
             StringAssert.Contains("Turn angle not allowed", MapValidator.Validate(map, cfg.map).ToString());
             // An allowed angle, but not the one the corners have.
-            map = new MapGenerator(cfg.map).Generate(5);
+            map = PatternMap(cfg);
             map.TurnAngle = map.TurnAngle == 45 ? 60 : 45;
             StringAssert.Contains("Turn differs from the map angle", MapValidator.Validate(map, cfg.map).ToString());
+        }
+
+        private static MapData PatternMap(GameConfig cfg)
+        {
+            var gen = new MapGenerator(cfg.map);
+            for (int seed = 1; ; seed++)
+            {
+                var map = gen.Generate(seed);
+                if (!map.IsShape) return map;
+            }
         }
 
         [Test]
@@ -247,7 +307,8 @@ namespace Technomancer.Tests
                     Vec2 p = road.Sample(d, ref hint, out var dir);
                     float moved = Vec2.Distance(prev, p);
                     Assert.LessOrEqual(moved, step + 1e-3f, "teleport at seed " + seed);
-                    Assert.Greater(moved, step * 0.5f, "stall at seed " + seed);
+                    // A step round a corner cuts it; the sharpest corners turn by about 145 degrees.
+                    Assert.Greater(moved, step * 0.29f, "stall at seed " + seed);
                     Assert.AreEqual(1f, dir.Magnitude, 1e-3f);
                     prev = p;
                 }

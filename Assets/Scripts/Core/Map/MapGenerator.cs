@@ -5,7 +5,7 @@ namespace Technomancer.Core
 {
     /// <summary>
     /// Hybrid procedural battlefield generator.
-    ///  1. Choose the map's style: a road pattern and the turn angle that every corner uses.
+    ///  1. Choose the map's style: a road pattern and the turn angle that every corner uses, or a hand-designed shape.
     ///  2. Randomise the pattern's turns and proportions.
     ///  3. Randomise its orientation (mirror, transpose).
     ///  4. Validate continuity, corner angles, crossings, length and turns.
@@ -46,7 +46,7 @@ namespace Technomancer.Core
                 if (candidate == null) continue;
                 lastResult = MapValidator.Validate(candidate, _settings);
                 if (!lastResult.IsValid) continue;
-                if (IsGood(candidate) || rng.Chance(_settings.plainMapChance)) return candidate;
+                if (IsGood(candidate) || candidate.IsShape || rng.Chance(_settings.plainMapChance)) return candidate;
                 plain = plain ?? candidate;
             }
             if (plain != null) return plain;
@@ -69,6 +69,7 @@ namespace Technomancer.Core
 
         /// <summary>
         /// Builds a single candidate (not yet validated), or null when the pattern does not fit the field.
+        /// With turn angle 0, the index is one of <see cref="RoadShapes"/>.
         /// Public for tests and tools.
         /// </summary>
         public MapData BuildCandidate(int patternIndex, int turnAngle, Rng rng, int seed, int attempt, bool useCanonical = false)
@@ -80,9 +81,10 @@ namespace Technomancer.Core
             // --- Step 2: pattern and proportions. Step 3: orientation.
             bool mirrorX = !useCanonical && rng.Chance(0.5f);
             bool mirrorY = !useCanonical && rng.Chance(0.5f);
-            bool transpose = !useCanonical && rng.Chance(0.25f);
+            bool transpose = !useCanonical && turnAngle != 0 && rng.Chance(0.25f);
             PatternResult pattern = useCanonical
                 ? CanonicalSerpentine(canvas)
+                : turnAngle == 0 ? RoadShapes.Create(patternIndex, rng, canvas, _settings)
                 : RoadPatterns.Create(patternIndex, turnAngle, rng, transpose ? canvas.Transposed : canvas, _settings);
             if (pattern == null) return null;
 

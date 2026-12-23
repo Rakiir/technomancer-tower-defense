@@ -71,38 +71,13 @@ namespace Technomancer.Core
                 }
             }
 
-            // Length and turns.
+            // Length, corners and crossings.
             float length = map.OnFieldLength;
             if (length < s.minRoadLength) result.Errors.Add("Road too short: " + length.ToString("0.0"));
             if (length > s.maxRoadLength) result.Errors.Add("Road too long: " + length.ToString("0.0"));
-            if (map.TurnCount < s.minTurns) result.Errors.Add("Too few turns: " + map.TurnCount);
-            if (map.TurnCount > s.maxTurns) result.Errors.Add("Too many turns: " + map.TurnCount);
-
-            // Corners: all of them turn by the map's own angle.
-            if (Array.IndexOf(RoadShaper.TurnAngles, map.TurnAngle) < 0) result.Errors.Add("Turn angle not allowed: " + map.TurnAngle);
+            if (!map.IsShape) CheckCorners(map, s, result);
+            else if (!RoadShaper.ShapeSectionsClear(map.Waypoints, s)) result.Errors.Add("Road sections too close together");
             var pts = map.Waypoints;
-            for (int i = 1; i < pts.Count - 1; i++)
-            {
-                float turn = RoadShaper.TurnAt(pts, i);
-                if (RoadShaper.IsTurnOf(turn, map.TurnAngle)) continue;
-                result.Errors.Add("Turn differs from the map angle: " + turn.ToString("0.0"));
-                break;
-            }
-            float minLeg = RoadShaper.MinLeg(map.TurnAngle, s);
-            for (int i = 0; i < pts.Count - 1; i++)
-            {
-                if (Vec2.Distance(pts[i], pts[i + 1]) >= minLeg - 1e-3f) continue;
-                result.Errors.Add("Leg too short near " + pts[i]);
-                break;
-            }
-
-            // Sections may cross, but only at a clear angle; otherwise they must stay apart.
-            if (map.CrossingCount > s.maxCrossings) result.Errors.Add("Too many crossings: " + map.CrossingCount);
-            bool clash = false;
-            for (int i = 0; i < pts.Count - 1 && !clash; i++)
-                for (int j = i + RoadShaper.SeparateFrom(map.TurnAngle); j < pts.Count - 1 && !clash; j++)
-                    clash = !RoadShaper.LegsCompatible(pts[i], pts[i + 1], pts[j], pts[j + 1], s, out _);
-            if (clash) result.Errors.Add("Road sections too close together");
 
             // The portals need clear ground: only the first or last leg may touch them.
             float portalClearance = s.portalRadius + half;
@@ -128,6 +103,39 @@ namespace Technomancer.Core
             if (spots < s.minUsefulBuildSpots) result.Errors.Add("Too few build spots near the road: " + spots);
 
             return result;
+        }
+
+        /// <summary>The rules for roads whose corners share one turn angle.</summary>
+        private static void CheckCorners(MapData map, MapSettings s, MapValidationResult result)
+        {
+            var pts = map.Waypoints;
+            if (map.TurnCount < s.minTurns) result.Errors.Add("Too few turns: " + map.TurnCount);
+            if (map.TurnCount > s.maxTurns) result.Errors.Add("Too many turns: " + map.TurnCount);
+
+            // Corners: all of them turn by the map's own angle.
+            if (Array.IndexOf(RoadShaper.TurnAngles, map.TurnAngle) < 0) result.Errors.Add("Turn angle not allowed: " + map.TurnAngle);
+            for (int i = 1; i < pts.Count - 1; i++)
+            {
+                float turn = RoadShaper.TurnAt(pts, i);
+                if (RoadShaper.IsTurnOf(turn, map.TurnAngle)) continue;
+                result.Errors.Add("Turn differs from the map angle: " + turn.ToString("0.0"));
+                break;
+            }
+            float minLeg = RoadShaper.MinLeg(map.TurnAngle, s);
+            for (int i = 0; i < pts.Count - 1; i++)
+            {
+                if (Vec2.Distance(pts[i], pts[i + 1]) >= minLeg - 1e-3f) continue;
+                result.Errors.Add("Leg too short near " + pts[i]);
+                break;
+            }
+
+            // Sections may cross, but only at a clear angle; otherwise they must stay apart.
+            if (map.CrossingCount > s.maxCrossings) result.Errors.Add("Too many crossings: " + map.CrossingCount);
+            bool clash = false;
+            for (int i = 0; i < pts.Count - 1 && !clash; i++)
+                for (int j = i + RoadShaper.SeparateFrom(map.TurnAngle); j < pts.Count - 1 && !clash; j++)
+                    clash = !RoadShaper.LegsCompatible(pts[i], pts[i + 1], pts[j], pts[j + 1], s, out _);
+            if (clash) result.Errors.Add("Road sections too close together");
         }
 
         /// <summary>
