@@ -29,6 +29,8 @@ namespace Technomancer.Core
         public float minCrossingAngle = 45f;
         /// <summary>The same limit for hand-designed shapes, where three sections may meet in one point (three crossings).</summary>
         public int maxShapeCrossings = 9;
+        /// <summary>The sharpest corner of a hand-designed shape, in degrees. The road must never double back on itself (180).</summary>
+        public float maxShapeTurn = 150f;
         /// <summary>Minimum fraction of the field where a tower centre can legally be placed.</summary>
         public float minBuildableFraction = 0.20f;
         /// <summary>Minimum number of tower-sized build spots within strike range of the road.</summary>

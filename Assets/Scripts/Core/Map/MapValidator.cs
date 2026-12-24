@@ -79,12 +79,17 @@ namespace Technomancer.Core
             else if (!RoadShaper.ShapeSectionsClear(map.Waypoints, s)) result.Errors.Add("Road sections too close together");
             var pts = map.Waypoints;
 
-            // The portals need clear ground: only the first or last leg may touch them.
-            float portalClearance = s.portalRadius + half;
+            // The portals need clear ground: only the first or last leg may touch them, or on a curved shape the
+            // stretch of road that leads to them.
+            float portalClearance = s.portalRadius + half, approach = 1.5f * portalClearance, walked = 0f;
             for (int i = 0; i < pts.Count - 1; i++)
             {
-                bool blocksEntrance = i > 0 && MathUtil.DistancePointSegment(map.Entrance, pts[i], pts[i + 1]) < portalClearance;
-                bool blocksExit = i < pts.Count - 2 && MathUtil.DistancePointSegment(map.Exit, pts[i], pts[i + 1]) < portalClearance;
+                float legStart = walked;
+                walked += Vec2.Distance(pts[i], pts[i + 1]);
+                bool blocksEntrance = i > 0 && !(map.IsShape && legStart < map.EntranceDistance + approach)
+                    && MathUtil.DistancePointSegment(map.Entrance, pts[i], pts[i + 1]) < portalClearance;
+                bool blocksExit = i < pts.Count - 2 && !(map.IsShape && walked > map.ExitDistance - approach)
+                    && MathUtil.DistancePointSegment(map.Exit, pts[i], pts[i + 1]) < portalClearance;
                 if (!blocksEntrance && !blocksExit) continue;
                 result.Errors.Add("Road runs through a portal");
                 break;

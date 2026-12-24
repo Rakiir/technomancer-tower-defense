@@ -120,7 +120,7 @@ namespace Technomancer.Tests
             }
             Assert.Greater(good, 200);
             Assert.Less(good, 300, "some plain maps are kept for variety");
-            Assert.Greater(sharp, 150);
+            Assert.Greater(sharp, 130);
             Assert.Greater(crossing, 120);
         }
 
@@ -160,7 +160,7 @@ namespace Technomancer.Tests
             var gen = new MapGenerator(settings);
             int shapes = 0;
             for (int seed = 1; seed <= 400; seed++) if (gen.Generate(seed).IsShape) shapes++;
-            Assert.That(shapes, Is.InRange(40, 120));
+            Assert.That(shapes, Is.InRange(70, 150));
             for (int shape = 0; shape < RoadShapes.Names.Length; shape++)
             {
                 int valid = 0;
@@ -170,10 +170,36 @@ namespace Technomancer.Tests
                     if (map == null || !MapValidator.Validate(map, settings).IsValid) continue;
                     valid++;
                     Assert.AreEqual(RoadShapes.Names[shape], map.PatternName);
-                    if (map.PatternName == "Loops") Assert.That(map.CrossingCount, Is.InRange(3, 6));
+                    if (map.PatternName == "Loops") Assert.That(map.CrossingCount, Is.InRange(4, 5));
                 }
                 Assert.Greater(valid, 3, RoadShapes.Names[shape]);
             }
+        }
+
+        [TestCase("Arch")]
+        [TestCase("Heart")]
+        public void MirroredShapesAreSymmetrical(string name)
+        {
+            var settings = Cfg.map;
+            var gen = new MapGenerator(settings);
+            for (int i = 0; i < 40; i++)
+            {
+                var map = gen.BuildCandidate(Array.IndexOf(RoadShapes.Names, name), 0, Rng.Derive(i, 7), i, 0);
+                var pts = map.Waypoints;
+                for (int k = 0; k < pts.Count; k++)
+                {
+                    Vec2 other = pts[pts.Count - 1 - k];
+                    Assert.AreEqual(settings.fieldWidth, pts[k].x + other.x, 1e-3f);
+                    Assert.AreEqual(pts[k].y, other.y, 1e-3f);
+                }
+            }
+        }
+
+        [Test]
+        public void ShapeRoadsThatDoubleBackAreRejected()
+        {
+            var back = new List<Vec2> { new Vec2(0f, 0f), new Vec2(8f, 0f), new Vec2(0f, 1.5f) };
+            Assert.IsFalse(RoadShaper.ShapeSectionsClear(back, Cfg.map));
         }
 
         [Test]
@@ -221,7 +247,8 @@ namespace Technomancer.Tests
                     Assert.That(sections, map.IsShape ? Is.InRange(2, 3) : Is.EqualTo(2), "seed " + seed);
                     // ...and an enemy keeps its direction through it.
                     map.Road.Sample(at + 0.4f, ref hint, out var after);
-                    Assert.AreEqual(1f, Vec2.Dot(before, after), 1e-4f, "seed " + seed);
+                    // Curved shapes may bend a little along the way.
+                    Assert.AreEqual(1f, Vec2.Dot(before, after), map.IsShape ? 0.03f : 1e-4f, "seed " + seed);
                 }
             }
             Assert.Greater(crossings, 20);

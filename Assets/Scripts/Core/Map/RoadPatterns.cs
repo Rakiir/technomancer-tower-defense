@@ -27,6 +27,8 @@ namespace Technomancer.Core
         public List<Vec2> waypoints = new List<Vec2>();
         /// <summary>True when the exit is an interior "core" rather than an edge.</summary>
         public bool exitIsInterior;
+        /// <summary>True when the layout only makes sense this way up, so it must not be flipped.</summary>
+        public bool upright;
 
         private Vec2 Last => waypoints[waypoints.Count - 1];
 
@@ -41,6 +43,14 @@ namespace Technomancer.Core
 
         /// <summary>Adds a straight leg to the given point.</summary>
         public PatternResult To(float x, float y) { waypoints.Add(new Vec2(x, y)); return this; }
+
+        /// <summary>Adds a straight leg towards the given point that ends some distance before it.</summary>
+        public PatternResult EndShortOf(float x, float y, float distance)
+        {
+            var target = new Vec2(x, y);
+            waypoints.Add(target - (target - Last).Normalized * distance);
+            return this;
+        }
 
         /// <summary>Adds a straight leg that ends at the given x.</summary>
         public PatternResult ToX(float heading, float x) => Forward(heading, (x - Last.x) / Vec2.FromAngleDegrees(heading).x);
@@ -62,17 +72,17 @@ namespace Technomancer.Core
 
         /// <summary>
         /// How often each pattern (column, in the order of <see cref="Names"/>) is used with each turn angle (row, in
-        /// the order of <see cref="RoadShaper.TurnAngles"/>). Tuned in two reviews of 100 maps each. The shapes in
+        /// the order of <see cref="RoadShaper.TurnAngles"/>). Tuned in reviews of 100 maps each. The shapes in
         /// <see cref="RoadShapes"/> have weights on the same scale.
         /// </summary>
         private static readonly int[,] StyleWeights =
         {
             { 0, 0, 0, 0, 0, 0 }, // 15: not used
-            { 5, 0, 0, 0, 0, 0 }, // 30: only roads that do not cross themselves
+            { 10, 0, 0, 0, 0, 0 }, // 30: only roads that do not cross themselves
             { 0, 0, 0, 0, 0, 0 }, // 45: not used
-            { 0, 0, 0, 6, 4, 0 }, // 60
-            { 5, 0, 0, 4, 6, 9 }, // 75
-            { 2, 6, 4, 6, 12, 0 }, // 90
+            { 0, 0, 0, 12, 8, 0 }, // 60
+            { 10, 0, 0, 8, 12, 18 }, // 75
+            { 4, 12, 8, 12, 24, 0 }, // 90
         };
 
         /// <summary>

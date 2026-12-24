@@ -60,18 +60,21 @@ If the assets are missing or invalid, it falls back to `DefaultGameConfig`.
 ## Maps (hybrid procedural)
 
 A road is a chain of straight legs. Most maps have one turn angle (30, 60, 75 or 90 degrees) and every corner uses it,
-to the left or right. Such a road has `MapSettings.minTurns` to `maxTurns` corners (8 to 16). About one map in five is a
+to the left or right. Such a road has `MapSettings.minTurns` to `maxTurns` corners (8 to 16). About one map in four is a
 hand-designed shape instead, which mixes angles, may curve and is exempt from the turn limits.
 
 1. Pick the map's style by weight: a turn angle with one of six patterns (`RoadPatterns.StyleWeights`), or a shape
-   (`RoadShapes.Weights`). The weights follow two reviews of 100 maps each: 75 and 90 degrees are the most common, 30
+   (`RoadShapes.Weights`). The weights follow three reviews of 100 maps each: 75 and 90 degrees are the most common, 30
    degree roads never cross themselves, and 15 and 45 degrees have weight 0, so they are not used.
 2. Draw the road with random proportions.
    - Patterns: Serpentine (runs joined by bends), Spiral, Staircase, Loop (circles round and crosses itself), Weave
      (free-form, crosses itself one to three times) and Meander (free-form, never crosses itself). The pattern decides
      which way each corner turns. Leg lengths are drawn at random until the road fits.
-   - Shapes: Loops (a curving road with three to six loop-de-loops), Twist (a zigzag that comes back up mirrored, often
-     with a line down the middle), Hourglass, Cross (the outline of an X), Arch and Switchback (slanted parallel runs).
+   - Shapes: Loops (a curving road with four or five loop-de-loops), Twist (a zigzag that comes back up mirrored, often
+     with a line down the middle), Hourglass, Arch, Switchback (slanted parallel runs), Triangles, Diamonds, Rune,
+     Lattice (one line woven into a net of diamonds), Clover (a knot with three to five loops) and Heart. Figures made of
+     two closed outlines cannot be drawn in one go, so there the road crosses itself on one side of the overlap and
+     swaps outlines on the other. No corner is sharper than `maxShapeTurn` (150 degrees), so a road never doubles back.
 3. Randomize orientation (mirror, and transpose for patterns).
 4. Validate. Checks cover continuity, exactly one entrance and one exit on the border, the road staying on screen,
    length, one shared corner angle and turn limits (patterns only), sections either crossing at 45 degrees or more or staying apart, clear

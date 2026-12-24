@@ -93,7 +93,7 @@ namespace Technomancer.Core
             {
                 Vec2 u = transpose ? new Vec2(q.y, q.x) : q;
                 if (mirrorX) u.x = canvas.w - u.x;
-                if (mirrorY) u.y = canvas.h - u.y;
+                if (mirrorY && !pattern.upright) u.y = canvas.h - u.y;
                 world.Add(new Vec2(inner.xMin + u.x, inner.yMin + u.y));
             }
 

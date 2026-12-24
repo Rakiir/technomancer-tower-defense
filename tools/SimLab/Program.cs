@@ -9,6 +9,7 @@ using Technomancer.Core;
 // Usage:
 //   dotnet run -- maps <count>            mass-generate maps and print statistics
 //   dotnet run -- svg <outDir> <seeds...> write SVG previews
+//   dotnet run -- shapes <outDir> <n>     write SVG previews of n variants of every hand-designed shape
 static class Program
 {
     static int Main(string[] args)
@@ -21,6 +22,7 @@ static class Program
             case "svg": return Svg(args[1], args.Skip(2).Select(int.Parse).ToArray());
             case "sim": return Sim.Run(args.Skip(1).ToArray());
             case "cand": return Cand(args[1], int.Parse(args[2]), int.Parse(args[3]));
+            case "shapes": return Shapes(args[1], int.Parse(args[2]));
             default: Console.WriteLine("unknown command"); return 1;
         }
     }
@@ -96,6 +98,29 @@ static class Program
         Console.WriteLine($"candidate rejection rate per pattern (of {3000 / RoadPatterns.Names.Length}):");
         foreach (var kv in rejectByPattern.OrderBy(k => k.Key)) Console.WriteLine($"  {kv.Key}: {kv.Value}");
         foreach (var kv in failures.OrderByDescending(k => k.Value).Take(25)) Console.WriteLine($"  {kv.Value,5}  {kv.Key}");
+        return 0;
+    }
+
+    /// <summary>Writes previews of n variants of every hand-designed shape, and how often each shape fits.</summary>
+    static int Shapes(string outDir, int n)
+    {
+        Directory.CreateDirectory(outDir);
+        var cfg = DefaultGameConfig.Create();
+        var gen = new MapGenerator(cfg.map);
+        for (int shape = 0; shape < RoadShapes.Names.Length; shape++)
+        {
+            int found = 0, tried = 0;
+            var errors = new HashSet<string>();
+            for (; tried < 1000 && found < n; tried++)
+            {
+                var c = gen.BuildCandidate(shape, 0, Rng.Derive(tried, 5), tried, 0);
+                if (c == null) continue;
+                var v = MapValidator.Validate(c, cfg.map);
+                if (v.IsValid) File.WriteAllText(Path.Combine(outDir, $"{shape:00}-{found++:00}.svg"), RenderSvg(c, cfg, null));
+                else errors.UnionWith(v.Errors);
+            }
+            Console.WriteLine($"{RoadShapes.Names[shape]}: {found} of {tried} {string.Join("; ", errors.Take(4))}");
+        }
         return 0;
     }
 

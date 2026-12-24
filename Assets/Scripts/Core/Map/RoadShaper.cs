@@ -52,6 +52,8 @@ namespace Technomancer.Core
         {
             float bend = 1.2f * s.minSectionSeparation, around = 2f * s.minSectionSeparation;
             int legs = pts.Count - 1;
+            for (int i = 1; i < legs; i++)
+                if (Math.Abs(TurnAt(pts, i)) > s.maxShapeTurn) return false;
             var walked = new float[pts.Count];
             for (int i = 1; i < pts.Count; i++) walked[i] = walked[i - 1] + Vec2.Distance(pts[i - 1], pts[i]);
             var crossings = new List<Vec2>(); // the two distances along the road at which it meets itself
