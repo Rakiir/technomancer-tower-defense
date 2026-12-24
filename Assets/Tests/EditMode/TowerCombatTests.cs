@@ -128,7 +128,8 @@ namespace Technomancer.Tests
         {
             var s = Setup(TowerType.Laser, out var t, out float d);
             var group = new List<Enemy>();
-            for (int i = 0; i < 4; i++) group.Add(s.DebugSpawn(EnemyType.Standard, d + i * 0.3f));
+            // Close together, so that the beam covers several of them even where it runs straight across the road.
+            for (int i = 0; i < 4; i++) group.Add(s.DebugSpawn(EnemyType.Standard, d + i * 0.1f));
             int starts = 0, ends = 0;
             float startTime = -1, endTime = -1, secondStart = -1;
             s.Events.BeamStarted += tw => { starts++; if (starts == 1) startTime = s.SimTime; else if (starts == 2) secondStart = s.SimTime; };
