@@ -20,6 +20,19 @@ namespace Technomancer.Core
         public TowerDefinition Tower(TowerType t) => towers[(int)t];
         public EnemyDefinition Enemy(EnemyType t) => enemies[(int)t];
 
+        /// <summary>All tower types from cheapest to most expensive; equal costs keep the enum order.</summary>
+        public TowerType[] TowerTypesByCost()
+        {
+            var types = new TowerType[towers.Length];
+            for (int i = 0; i < types.Length; i++) types[i] = (TowerType)i;
+            Array.Sort(types, (a, b) =>
+            {
+                int byCost = Tower(a).cost.CompareTo(Tower(b).cost);
+                return byCost != 0 ? byCost : a.CompareTo(b);
+            });
+            return types;
+        }
+
         /// <summary>Returns a list of configuration problems; empty when the config is usable.</summary>
         public List<string> Validate()
         {

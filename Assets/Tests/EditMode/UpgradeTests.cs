@@ -34,6 +34,26 @@ namespace Technomancer.Tests
             }
         }
 
+        [Test]
+        public void TowerTypesByCostListsEveryTowerCheapestFirst()
+        {
+            var cfg = DefaultGameConfig.Create();
+            CollectionAssert.AreEqual(new[]
+            {
+                TowerType.MachineGun, TowerType.Burst, TowerType.Thumper,
+                TowerType.Railgun, TowerType.Laser, TowerType.Sniper,
+            }, cfg.TowerTypesByCost());
+
+            // Follows the configured costs, and equal costs keep the enum order.
+            foreach (var def in cfg.towers) def.cost = 50;
+            cfg.Tower(TowerType.Sniper).cost = 10;
+            CollectionAssert.AreEqual(new[]
+            {
+                TowerType.Sniper, TowerType.Railgun, TowerType.MachineGun,
+                TowerType.Burst, TowerType.Thumper, TowerType.Laser,
+            }, cfg.TowerTypesByCost());
+        }
+
         // A crude power metric: dps * (1 + aoe + pierce + slow + width)
         private static float Power(TowerDefinition def, TowerStats s) =>
             s.EstimatedDps(def.attackMode) * (1f + s.aoeRadius + s.pierce + s.slowAmount + s.beamWidth + s.armorPierce * 0.05f + (s.executeMultiplier - 1f) * s.executeThreshold) * s.range;
