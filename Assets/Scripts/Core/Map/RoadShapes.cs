@@ -19,9 +19,7 @@ namespace Technomancer.Core
         private const float CurveStep = 15f;
         /// <summary>How far short of its own first leg a road ends when it draws a closed figure.</summary>
         private const float ClosingGap = 1.3f;
-        /// <summary>Half the space between two corners that face each other.</summary>
-        private const float FacingGap = 0.55f;
-        /// <summary>The same for corners that lie on one straight side, where the space is measured at a slant.</summary>
+        /// <summary>Half the space between two corners that face each other along one straight side.</summary>
         private const float SideGap = 0.65f;
 
         /// <summary>Draws a shape, or returns null when no fitting one was found.</summary>
@@ -46,14 +44,13 @@ namespace Technomancer.Core
             {
                 case 0: return Loops(rng, c, s);
                 case 1: return Twist(rng, c);
-                case 2: return rng.Chance(0.4f) ? HourglassCrossed(rng, c) : rng.Chance(0.5f) ? HourglassLinked(rng, c) : HourglassWoven(rng, c);
+                case 2: return rng.Chance(0.5f) ? HourglassCrossed(rng, c) : HourglassWoven(rng, c);
                 case 3: return Arch(rng, c);
                 case 4: return Switchback(rng, c);
                 case 5: return Triangles(rng, c);
                 case 6:
-                    bool stacked = rng.Chance(0.5f);
-                    if (rng.Chance(0.5f)) return stacked ? DiamondsStacked(rng, c) : DiamondsSideBySide(rng, c);
-                    return stacked ? DiamondsStackedWoven(rng, c) : DiamondsSideBySideWoven(rng, c);
+                    int kind = rng.Range(0, 3);
+                    return kind == 0 ? DiamondsLinked(rng, c) : kind == 1 ? DiamondsStacked(rng, c) : DiamondsSideBySide(rng, c);
                 case 7: return Rune(rng, c);
                 case 8: return Lattice(rng, c);
                 default: return Heart(rng, c);
@@ -102,20 +99,9 @@ namespace Technomancer.Core
         }
 
         // Two closed figures that overlap cannot be drawn in one go. There are two ways to come close.
-        // Linked: the road crosses itself on one side of the overlap and swaps figures on the other, where two corners
-        // face each other. Woven: the figures meet in a small diamond of their own, so that one line can draw everything
-        // and every crossing is real. Both kinds end just before they close.
-
-        /// <summary>Two triangles whose tips overlap.</summary>
-        private static PatternResult HourglassLinked(Rng rng, PatternCanvas c)
-        {
-            float cx = 0.5f * c.w, half = rng.Range(4f, 4.4f), height = rng.Range(11f, 12.6f), y = 0.5f * (c.h - height);
-            float overlap = rng.Range(1.45f, 1.65f); // half the width of the small diamond in the middle
-            float slope = height / (2f * half - 2f * overlap), mid = 0.5f * c.h, tip = slope * overlap;
-            return Shape(true).Start(-c.outside, y).To(cx + half, y).To(cx, mid + tip).To(cx - overlap + FacingGap, mid)
-                .To(cx, mid - tip).To(cx + half, y + height).To(cx - half, y + height).To(cx - overlap - FacingGap, mid)
-                .EndShortOf(cx - half, y, ClosingGap * 1.2f);
-        }
+        // Linked (Triangles, DiamondsLinked): the road crosses itself on one side of the overlap and swaps figures, or
+        // ends, on the other. Woven (the rest): the figures meet in a small diamond of their own, so that one line can
+        // draw everything and every crossing is real.
 
         /// <summary>Two triangles with a small diamond between their tips.</summary>
         private static PatternResult HourglassWoven(Rng rng, PatternCanvas c)
@@ -138,29 +124,22 @@ namespace Technomancer.Core
                 .EndShortOf(cx + half, y, ClosingGap * 1.2f);
         }
 
-        /// <summary>Two overlapping diamonds, one above the other.</summary>
-        private static PatternResult DiamondsStacked(Rng rng, PatternCanvas c)
-        {
-            float cx = 0.5f * c.w, half = rng.Range(3.2f, 4.2f), overlap = rng.Range(1.45f, 1.7f);
-            float slope = Math.Min(rng.Range(1.1f, 1.4f), c.h / (4f * half - 2f * overlap));
-            float mid = 0.5f * c.h, tip = slope * overlap, tall = slope * half, low = mid + tip - tall, high = mid - tip + tall;
-            return Shape(true).Start(cx - (low - tall + c.outside) / slope, -c.outside).To(cx + half, low).To(cx, mid + tip)
-                .To(cx - overlap + FacingGap, mid).To(cx, mid - tip).To(cx + half, high).To(cx, high + tall).To(cx - half, high)
-                .To(cx - overlap - FacingGap, mid).To(cx - half, low).EndShortOf(cx, low - tall, ClosingGap);
-        }
-
-        /// <summary>Two overlapping tall diamonds, side by side.</summary>
-        private static PatternResult DiamondsSideBySide(Rng rng, PatternCanvas c)
+        /// <summary>
+        /// Two overlapping tall diamonds, side by side. The road ends on the centre line, just outside the small diamond
+        /// where they overlap.
+        /// </summary>
+        private static PatternResult DiamondsLinked(Rng rng, PatternCanvas c)
         {
             float overlap = rng.Range(1.3f, 1.6f), half = (c.w + 2f * overlap) / 4f, slope = rng.Range(1.4f, 2f);
             float tall = slope * half, y = 0.5f * c.h, cx = 0.5f * c.w, left = half, right = c.w - half, tip = slope * overlap;
+            // The end is far enough below the small diamond's lower corner for the exit core to stand clear of it.
             return Shape(true).Start(left + (y - tall + c.outside) / slope, -c.outside).To(0f, y).To(left, y + tall)
-                .To(cx + overlap, y).To(cx, y - tip + FacingGap).To(cx - overlap, y).To(right, y + tall).To(c.w, y)
-                .To(right, y - tall).To(cx, y - tip - FacingGap).EndShortOf(left, y - tall, ClosingGap * 1.2f);
+                .To(cx + overlap, y).To(cx, y - tip + 0.4f).To(cx - overlap, y).To(right, y + tall).To(c.w, y)
+                .To(right, y - tall).To(cx, y - tip - 0.9f);
         }
 
         /// <summary>A large, a small and another large diamond in a column, tip to tip.</summary>
-        private static PatternResult DiamondsStackedWoven(Rng rng, PatternCanvas c)
+        private static PatternResult DiamondsStacked(Rng rng, PatternCanvas c)
         {
             float cx = 0.5f * c.w, half = rng.Range(2.9f, 3.6f), small = rng.Range(1.4f, 1.8f), mid = 0.5f * c.h;
             float slope = Math.Min(1.4f, c.h / (4f * half + 2f * small)), low = mid - slope * (small + half);
@@ -171,7 +150,7 @@ namespace Technomancer.Core
         }
 
         /// <summary>A large, a small and another large diamond in a row, tip to tip.</summary>
-        private static PatternResult DiamondsSideBySideWoven(Rng rng, PatternCanvas c)
+        private static PatternResult DiamondsSideBySide(Rng rng, PatternCanvas c)
         {
             float small = rng.Range(1.2f, 1.35f), half = 0.25f * c.w - 0.5f * small, slope = rng.Range(1.9f, 2.3f);
             float y = 0.5f * c.h, cx = 0.5f * c.w, tall = slope * half, tip = slope * small, right = c.w - half;

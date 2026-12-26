@@ -73,8 +73,8 @@ hand-designed shape instead, which mixes angles, may curve and is exempt from th
    - Shapes: Loops (a curving road with four or five loop-de-loops), Twist (a zigzag that comes back up mirrored, often
      with a line down the middle), Hourglass, Arch, Switchback (slanted parallel runs), Triangles, Diamonds, Rune,
      Lattice (one line woven into a net of diamonds) and Heart. Two overlapping closed outlines cannot be drawn in one
-     go, so there are two versions: the road crosses itself on one side of the overlap and swaps outlines on the other,
-     or the outlines meet in a small diamond of their own and one line draws everything.
+     go. So the road either crosses itself on one side of the overlap and swaps outlines or ends on the other, or the
+     outlines meet in a small diamond of their own and one line draws everything.
      No corner is sharper than `maxShapeTurn` (150 degrees), so a road never doubles back.
 3. Randomize orientation (mirror, and transpose for patterns).
 4. Validate. Checks cover continuity, exactly one entrance and one exit on the border, the road staying on screen,

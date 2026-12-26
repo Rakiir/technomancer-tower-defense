@@ -27,14 +27,14 @@ As in the [README](README.md#screenshots), the pictures come from the game's own
   <tr>
     <td align="center"><a href="docs/screenshots/maps/map-014.jpg"><img src="docs/screenshots/maps/map-014.jpg" alt="Map 14: Rune, 5 turns, 3 crossings" width="200"></a><br><b>14</b> · Rune<br>5 turns, 3 crossings</td>
     <td align="center"><a href="docs/screenshots/maps/map-022.jpg"><img src="docs/screenshots/maps/map-022.jpg" alt="Map 22: Lattice, 9 turns, 7 crossings" width="200"></a><br><b>22</b> · Lattice<br>9 turns, 7 crossings</td>
-    <td align="center"><a href="docs/screenshots/maps/map-031.jpg"><img src="docs/screenshots/maps/map-031.jpg" alt="Map 31: Hourglass, 7 turns, 1 crossing" width="200"></a><br><b>31</b> · Hourglass<br>7 turns, 1 crossing</td>
+    <td align="center"><a href="docs/screenshots/maps/map-031.jpg"><img src="docs/screenshots/maps/map-031.jpg" alt="Map 31: Hourglass, 5 turns, 2 crossings" width="200"></a><br><b>31</b> · Hourglass<br>5 turns, 2 crossings</td>
     <td align="center"><a href="docs/screenshots/maps/map-036.jpg"><img src="docs/screenshots/maps/map-036.jpg" alt="Map 36: Twist, 10 turns, 9 crossings" width="200"></a><br><b>36</b> · Twist<br>10 turns, 9 crossings</td>
   </tr>
   <tr>
     <td align="center"><a href="docs/screenshots/maps/map-042.jpg"><img src="docs/screenshots/maps/map-042.jpg" alt="Map 42: Arch, 4 turns" width="200"></a><br><b>42</b> · Arch<br>4 turns</td>
-    <td align="center"><a href="docs/screenshots/maps/map-045.jpg"><img src="docs/screenshots/maps/map-045.jpg" alt="Map 45: Hourglass, 7 turns, 1 crossing" width="200"></a><br><b>45</b> · Hourglass<br>7 turns, 1 crossing</td>
+    <td align="center"><a href="docs/screenshots/maps/map-045.jpg"><img src="docs/screenshots/maps/map-045.jpg" alt="Map 45: Hourglass, 5 turns, 2 crossings" width="200"></a><br><b>45</b> · Hourglass<br>5 turns, 2 crossings</td>
     <td align="center"><a href="docs/screenshots/maps/map-047.jpg"><img src="docs/screenshots/maps/map-047.jpg" alt="Map 47: Switchback, 7 turns" width="200"></a><br><b>47</b> · Switchback<br>7 turns</td>
-    <td align="center"><a href="docs/screenshots/maps/map-049.jpg"><img src="docs/screenshots/maps/map-049.jpg" alt="Map 49: Hourglass, 7 turns, 1 crossing" width="200"></a><br><b>49</b> · Hourglass<br>7 turns, 1 crossing</td>
+    <td align="center"><a href="docs/screenshots/maps/map-049.jpg"><img src="docs/screenshots/maps/map-049.jpg" alt="Map 49: Hourglass, 5 turns, 2 crossings" width="200"></a><br><b>49</b> · Hourglass<br>5 turns, 2 crossings</td>
   </tr>
   <tr>
     <td align="center"><a href="docs/screenshots/maps/map-056.jpg"><img src="docs/screenshots/maps/map-056.jpg" alt="Map 56: Loops, 5 loops" width="200"></a><br><b>56</b> · Loops<br>5 loops</td>
@@ -43,7 +43,7 @@ As in the [README](README.md#screenshots), the pictures come from the game's own
     <td align="center"><a href="docs/screenshots/maps/map-073.jpg"><img src="docs/screenshots/maps/map-073.jpg" alt="Map 73: Loops, 4 loops" width="200"></a><br><b>73</b> · Loops<br>4 loops</td>
   </tr>
   <tr>
-    <td align="center"><a href="docs/screenshots/maps/map-075.jpg"><img src="docs/screenshots/maps/map-075.jpg" alt="Map 75: Diamonds, 9 turns, 1 crossing" width="200"></a><br><b>75</b> · Diamonds<br>9 turns, 1 crossing</td>
+    <td align="center"><a href="docs/screenshots/maps/map-075.jpg"><img src="docs/screenshots/maps/map-075.jpg" alt="Map 75: Diamonds, 7 turns, 2 crossings" width="200"></a><br><b>75</b> · Diamonds<br>7 turns, 2 crossings</td>
     <td align="center"><a href="docs/screenshots/maps/map-076.jpg"><img src="docs/screenshots/maps/map-076.jpg" alt="Map 76: Switchback, 7 turns" width="200"></a><br><b>76</b> · Switchback<br>7 turns</td>
     <td align="center"><a href="docs/screenshots/maps/map-079.jpg"><img src="docs/screenshots/maps/map-079.jpg" alt="Map 79: Arch, 4 turns" width="200"></a><br><b>79</b> · Arch<br>4 turns</td>
     <td align="center"><a href="docs/screenshots/maps/map-086.jpg"><img src="docs/screenshots/maps/map-086.jpg" alt="Map 86: Lattice, 9 turns, 7 crossings" width="200"></a><br><b>86</b> · Lattice<br>9 turns, 7 crossings</td>
@@ -205,19 +205,19 @@ As in the [README](README.md#screenshots), the pictures come from the game's own
   </tr>
   <tr>
     <td align="center"><a href="docs/screenshots/maps/map-108.jpg"><img src="docs/screenshots/maps/map-108.jpg" alt="Map 108: Diamonds, 7 turns, 2 crossings" width="200"></a><br><b>108</b> · Diamonds<br>7 turns, 2 crossings</td>
-    <td align="center"><a href="docs/screenshots/maps/map-121.jpg"><img src="docs/screenshots/maps/map-121.jpg" alt="Map 121: Diamonds, 7 turns, 2 crossings" width="200"></a><br><b>121</b> · Diamonds<br>7 turns, 2 crossings</td>
-    <td align="center"><a href="docs/screenshots/maps/map-253.jpg"><img src="docs/screenshots/maps/map-253.jpg" alt="Map 253: Diamonds, 9 turns, 1 crossing" width="200"></a><br><b>253</b> · Diamonds<br>9 turns, 1 crossing</td>
+    <td align="center"><a href="docs/screenshots/maps/map-121.jpg"><img src="docs/screenshots/maps/map-121.jpg" alt="Map 121: Diamonds, 8 turns, 1 crossing" width="200"></a><br><b>121</b> · Diamonds<br>8 turns, 1 crossing</td>
+    <td align="center"><a href="docs/screenshots/maps/map-253.jpg"><img src="docs/screenshots/maps/map-253.jpg" alt="Map 253: Diamonds, 7 turns, 2 crossings" width="200"></a><br><b>253</b> · Diamonds<br>7 turns, 2 crossings</td>
     <td align="center"><a href="docs/screenshots/maps/map-268.jpg"><img src="docs/screenshots/maps/map-268.jpg" alt="Map 268: Diamonds, 7 turns, 2 crossings" width="200"></a><br><b>268</b> · Diamonds<br>7 turns, 2 crossings</td>
   </tr>
   <tr>
-    <td align="center"><a href="docs/screenshots/maps/map-372.jpg"><img src="docs/screenshots/maps/map-372.jpg" alt="Map 372: Diamonds, 9 turns, 1 crossing" width="200"></a><br><b>372</b> · Diamonds<br>9 turns, 1 crossing</td>
-    <td align="center"><a href="docs/screenshots/maps/map-472.jpg"><img src="docs/screenshots/maps/map-472.jpg" alt="Map 472: Diamonds, 9 turns, 1 crossing" width="200"></a><br><b>472</b> · Diamonds<br>9 turns, 1 crossing</td>
+    <td align="center"><a href="docs/screenshots/maps/map-372.jpg"><img src="docs/screenshots/maps/map-372.jpg" alt="Map 372: Diamonds, 7 turns, 2 crossings" width="200"></a><br><b>372</b> · Diamonds<br>7 turns, 2 crossings</td>
+    <td align="center"><a href="docs/screenshots/maps/map-472.jpg"><img src="docs/screenshots/maps/map-472.jpg" alt="Map 472: Diamonds, 7 turns, 2 crossings" width="200"></a><br><b>472</b> · Diamonds<br>7 turns, 2 crossings</td>
     <td align="center"><a href="docs/screenshots/maps/map-473.jpg"><img src="docs/screenshots/maps/map-473.jpg" alt="Map 473: Diamonds, 7 turns, 2 crossings" width="200"></a><br><b>473</b> · Diamonds<br>7 turns, 2 crossings</td>
     <td align="center"><a href="docs/screenshots/maps/map-496.jpg"><img src="docs/screenshots/maps/map-496.jpg" alt="Map 496: Diamonds, 7 turns, 2 crossings" width="200"></a><br><b>496</b> · Diamonds<br>7 turns, 2 crossings</td>
   </tr>
   <tr>
-    <td align="center"><a href="docs/screenshots/maps/map-515.jpg"><img src="docs/screenshots/maps/map-515.jpg" alt="Map 515: Diamonds, 9 turns, 1 crossing" width="200"></a><br><b>515</b> · Diamonds<br>9 turns, 1 crossing</td>
-    <td align="center"><a href="docs/screenshots/maps/map-521.jpg"><img src="docs/screenshots/maps/map-521.jpg" alt="Map 521: Diamonds, 9 turns, 1 crossing" width="200"></a><br><b>521</b> · Diamonds<br>9 turns, 1 crossing</td>
+    <td align="center"><a href="docs/screenshots/maps/map-515.jpg"><img src="docs/screenshots/maps/map-515.jpg" alt="Map 515: Diamonds, 7 turns, 2 crossings" width="200"></a><br><b>515</b> · Diamonds<br>7 turns, 2 crossings</td>
+    <td align="center"><a href="docs/screenshots/maps/map-521.jpg"><img src="docs/screenshots/maps/map-521.jpg" alt="Map 521: Diamonds, 7 turns, 2 crossings" width="200"></a><br><b>521</b> · Diamonds<br>7 turns, 2 crossings</td>
     <td align="center"><a href="docs/screenshots/maps/map-115.jpg"><img src="docs/screenshots/maps/map-115.jpg" alt="Map 115: Heart, 2 crossings" width="200"></a><br><b>115</b> · Heart<br>2 crossings</td>
     <td align="center"><a href="docs/screenshots/maps/map-132.jpg"><img src="docs/screenshots/maps/map-132.jpg" alt="Map 132: Heart, 2 crossings" width="200"></a><br><b>132</b> · Heart<br>2 crossings</td>
   </tr>
@@ -225,7 +225,7 @@ As in the [README](README.md#screenshots), the pictures come from the game's own
     <td align="center"><a href="docs/screenshots/maps/map-146.jpg"><img src="docs/screenshots/maps/map-146.jpg" alt="Map 146: Heart, 2 crossings" width="200"></a><br><b>146</b> · Heart<br>2 crossings</td>
     <td align="center"><a href="docs/screenshots/maps/map-215.jpg"><img src="docs/screenshots/maps/map-215.jpg" alt="Map 215: Heart, 2 crossings" width="200"></a><br><b>215</b> · Heart<br>2 crossings</td>
     <td align="center"><a href="docs/screenshots/maps/map-123.jpg"><img src="docs/screenshots/maps/map-123.jpg" alt="Map 123: Hourglass, 5 turns, 2 crossings" width="200"></a><br><b>123</b> · Hourglass<br>5 turns, 2 crossings</td>
-    <td align="center"><a href="docs/screenshots/maps/map-179.jpg"><img src="docs/screenshots/maps/map-179.jpg" alt="Map 179: Hourglass, 7 turns, 1 crossing" width="200"></a><br><b>179</b> · Hourglass<br>7 turns, 1 crossing</td>
+    <td align="center"><a href="docs/screenshots/maps/map-179.jpg"><img src="docs/screenshots/maps/map-179.jpg" alt="Map 179: Hourglass, 5 turns, 2 crossings" width="200"></a><br><b>179</b> · Hourglass<br>5 turns, 2 crossings</td>
   </tr>
   <tr>
     <td align="center"><a href="docs/screenshots/maps/map-251.jpg"><img src="docs/screenshots/maps/map-251.jpg" alt="Map 251: Hourglass, 5 turns, 2 crossings" width="200"></a><br><b>251</b> · Hourglass<br>5 turns, 2 crossings</td>
@@ -236,7 +236,7 @@ As in the [README](README.md#screenshots), the pictures come from the game's own
   <tr>
     <td align="center"><a href="docs/screenshots/maps/map-352.jpg"><img src="docs/screenshots/maps/map-352.jpg" alt="Map 352: Hourglass, 5 turns, 1 crossing" width="200"></a><br><b>352</b> · Hourglass<br>5 turns, 1 crossing</td>
     <td align="center"><a href="docs/screenshots/maps/map-364.jpg"><img src="docs/screenshots/maps/map-364.jpg" alt="Map 364: Hourglass, 5 turns, 1 crossing" width="200"></a><br><b>364</b> · Hourglass<br>5 turns, 1 crossing</td>
-    <td align="center"><a href="docs/screenshots/maps/map-400.jpg"><img src="docs/screenshots/maps/map-400.jpg" alt="Map 400: Hourglass, 7 turns, 1 crossing" width="200"></a><br><b>400</b> · Hourglass<br>7 turns, 1 crossing</td>
+    <td align="center"><a href="docs/screenshots/maps/map-400.jpg"><img src="docs/screenshots/maps/map-400.jpg" alt="Map 400: Hourglass, 5 turns, 2 crossings" width="200"></a><br><b>400</b> · Hourglass<br>5 turns, 2 crossings</td>
     <td align="center"><a href="docs/screenshots/maps/map-458.jpg"><img src="docs/screenshots/maps/map-458.jpg" alt="Map 458: Hourglass, 5 turns, 1 crossing" width="200"></a><br><b>458</b> · Hourglass<br>5 turns, 1 crossing</td>
   </tr>
   <tr>
