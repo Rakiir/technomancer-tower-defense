@@ -48,9 +48,7 @@ namespace Technomancer.Core
                 case 3: return Arch(rng, c);
                 case 4: return Switchback(rng, c);
                 case 5: return Triangles(rng, c);
-                case 6:
-                    int kind = rng.Range(0, 3);
-                    return kind == 0 ? DiamondsLinked(rng, c) : kind == 1 ? DiamondsStacked(rng, c) : DiamondsSideBySide(rng, c);
+                case 6: return rng.Chance(0.5f) ? DiamondsStacked(rng, c) : DiamondsSideBySide(rng, c);
                 case 7: return Rune(rng, c);
                 case 8: return Lattice(rng, c);
                 default: return Heart(rng, c);
@@ -98,10 +96,9 @@ namespace Technomancer.Core
                 .To(0.5f * c.w, top).To(0.5f * c.w, middle + rng.Range(2.2f, 3f));
         }
 
-        // Two closed figures that overlap cannot be drawn in one go. There are two ways to come close.
-        // Linked (Triangles, DiamondsLinked): the road crosses itself on one side of the overlap and swaps figures, or
-        // ends, on the other. Woven (the rest): the figures meet in a small diamond of their own, so that one line can
-        // draw everything and every crossing is real.
+        // Two closed figures that overlap cannot be drawn in one go. In Triangles the road crosses itself on one side of
+        // the overlap and swaps figures on the other. In the other shapes the figures meet in a small diamond of their
+        // own, so that one line can draw everything and every crossing is real.
 
         /// <summary>Two triangles with a small diamond between their tips.</summary>
         private static PatternResult HourglassWoven(Rng rng, PatternCanvas c)
@@ -122,20 +119,6 @@ namespace Technomancer.Core
             return Shape(true).Start(c.w + c.outside, y).To(cx - half, y).To(left + SideGap, level).To(cx + half, level)
                 .To(cx, level + height).To(cx - half, level).To(left - SideGap, level).To(cx, y + height)
                 .EndShortOf(cx + half, y, ClosingGap * 1.2f);
-        }
-
-        /// <summary>
-        /// Two overlapping tall diamonds, side by side. The road ends on the centre line, just outside the small diamond
-        /// where they overlap.
-        /// </summary>
-        private static PatternResult DiamondsLinked(Rng rng, PatternCanvas c)
-        {
-            float overlap = rng.Range(1.3f, 1.6f), half = (c.w + 2f * overlap) / 4f, slope = rng.Range(1.4f, 2f);
-            float tall = slope * half, y = 0.5f * c.h, cx = 0.5f * c.w, left = half, right = c.w - half, tip = slope * overlap;
-            // The end is far enough below the small diamond's lower corner for the exit core to stand clear of it.
-            return Shape(true).Start(left + (y - tall + c.outside) / slope, -c.outside).To(0f, y).To(left, y + tall)
-                .To(cx + overlap, y).To(cx, y - tip + 0.4f).To(cx - overlap, y).To(right, y + tall).To(c.w, y)
-                .To(right, y - tall).To(cx, y - tip - 0.9f);
         }
 
         /// <summary>A large, a small and another large diamond in a column, tip to tip.</summary>

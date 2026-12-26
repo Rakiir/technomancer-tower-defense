@@ -205,7 +205,7 @@ As in the [README](README.md#screenshots), the pictures come from the game's own
   </tr>
   <tr>
     <td align="center"><a href="docs/screenshots/maps/map-108.jpg"><img src="docs/screenshots/maps/map-108.jpg" alt="Map 108: Diamonds, 7 turns, 2 crossings" width="200"></a><br><b>108</b> · Diamonds<br>7 turns, 2 crossings</td>
-    <td align="center"><a href="docs/screenshots/maps/map-121.jpg"><img src="docs/screenshots/maps/map-121.jpg" alt="Map 121: Diamonds, 8 turns, 1 crossing" width="200"></a><br><b>121</b> · Diamonds<br>8 turns, 1 crossing</td>
+    <td align="center"><a href="docs/screenshots/maps/map-121.jpg"><img src="docs/screenshots/maps/map-121.jpg" alt="Map 121: Diamonds, 7 turns, 2 crossings" width="200"></a><br><b>121</b> · Diamonds<br>7 turns, 2 crossings</td>
     <td align="center"><a href="docs/screenshots/maps/map-253.jpg"><img src="docs/screenshots/maps/map-253.jpg" alt="Map 253: Diamonds, 7 turns, 2 crossings" width="200"></a><br><b>253</b> · Diamonds<br>7 turns, 2 crossings</td>
     <td align="center"><a href="docs/screenshots/maps/map-268.jpg"><img src="docs/screenshots/maps/map-268.jpg" alt="Map 268: Diamonds, 7 turns, 2 crossings" width="200"></a><br><b>268</b> · Diamonds<br>7 turns, 2 crossings</td>
   </tr>
