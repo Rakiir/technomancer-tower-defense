@@ -23,6 +23,7 @@ namespace Technomancer.Game
         private UILabel _status;
         private UIButton _waveBtn;
         private readonly UIButton[] _towerBtns = new UIButton[EnumMeta.TowerTypeCount];
+        private TowerType[] _towerOrder; // tower type of each build button, cheapest first
 
         private UITowerIcon _infoIcon;
         private UILabel _infoName, _infoLevel, _infoDesc;
@@ -70,9 +71,10 @@ namespace Technomancer.Game
             _buildGroup = Group("Build");
             _status = Label("", 26f, white, TextAnchor.MiddleLeft, false, _buildGroup.transform);
             _waveBtn = Button("START WAVE", cyan, () => G.StartWave(), 30f, _buildGroup.transform).WithSubLabel("", 18f, gold);
-            for (int i = 0; i < EnumMeta.TowerTypeCount; i++)
+            _towerOrder = G.Config.TowerTypesByCost();
+            for (int i = 0; i < _towerOrder.Length; i++)
             {
-                var type = (TowerType)i;
+                var type = _towerOrder[i];
                 var def = G.Config.Tower(type);
                 var b = Button(def.displayName.ToUpperInvariant(), C(Palette.ForTower(type)), () => OnTowerButton(type), 20f, _buildGroup.transform)
                     .WithTowerIcon(type, 84f).WithSubLabel(def.cost.ToString(), 22f, gold);
@@ -271,9 +273,9 @@ namespace Technomancer.Game
             var p = G.Placement;
             for (int i = 0; i < _towerBtns.Length; i++)
             {
-                var def = s.Config.towers[i];
+                var def = s.Config.Tower(_towerOrder[i]);
                 _towerBtns[i].Interactable = s.Economy.CanAfford(def.cost) && s.Phase != RunPhase.Over;
-                _towerBtns[i].Selected = p.Mode == InteractionMode.Placing && p.PlacingType == (TowerType)i;
+                _towerBtns[i].Selected = p.Mode == InteractionMode.Placing && p.PlacingType == _towerOrder[i];
             }
             bool canStart = s.Phase == RunPhase.Preparing || s.Phase == RunPhase.Intermission;
             _waveBtn.SetVisible(canStart && G.Flow.State != GameState.GameOver);
