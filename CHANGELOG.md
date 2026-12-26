@@ -4,8 +4,8 @@
 
 First complete version.
 
-- Hybrid procedural maps: five road patterns with 8 to 16 turns, one turn angle per map (15 to 90 degrees) and roads
-  that can cross themselves, randomized and validated, with the seed saved per score
+- Hybrid procedural maps: six road patterns with 8 to 16 turns and one turn angle per map (30 to 90 degrees), plus ten
+  hand-designed shapes such as loop-de-loops, hearts and hourglasses, randomized and validated, with the seed saved per score
 - Four enemy types and six towers, each tower with two exclusive specializations and three levels
 - Five targeting priorities, a 70% sell refund, and stat previews before every upgrade
 - Endless budget-based waves with debut waves for Tanks (wave 4) and Armored (wave 8), plus early-start bonuses

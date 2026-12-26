@@ -27,6 +27,8 @@ namespace Technomancer.Core
         public List<Vec2> waypoints = new List<Vec2>();
         /// <summary>True when the exit is an interior "core" rather than an edge.</summary>
         public bool exitIsInterior;
+        /// <summary>True when the layout only makes sense this way up, so it must not be flipped.</summary>
+        public bool upright;
 
         private Vec2 Last => waypoints[waypoints.Count - 1];
 
@@ -36,6 +38,17 @@ namespace Technomancer.Core
         public PatternResult Forward(float heading, float length)
         {
             waypoints.Add(Last + Vec2.FromAngleDegrees(heading) * length);
+            return this;
+        }
+
+        /// <summary>Adds a straight leg to the given point.</summary>
+        public PatternResult To(float x, float y) { waypoints.Add(new Vec2(x, y)); return this; }
+
+        /// <summary>Adds a straight leg towards the given point that ends some distance before it.</summary>
+        public PatternResult EndShortOf(float x, float y, float distance)
+        {
+            var target = new Vec2(x, y);
+            waypoints.Add(target - (target - Last).Normalized * distance);
             return this;
         }
 
@@ -55,7 +68,47 @@ namespace Technomancer.Core
     {
         private const float Right = 0f, Up = 90f, Left = 180f, Down = -90f;
 
-        public static readonly string[] Names = { "Serpentine", "Spiral", "Staircase", "Loop", "Weave" };
+        public static readonly string[] Names = { "Serpentine", "Spiral", "Staircase", "Loop", "Weave", "Meander" };
+
+        /// <summary>
+        /// How often each pattern (column, in the order of <see cref="Names"/>) is used with each turn angle (row, in
+        /// the order of <see cref="RoadShaper.TurnAngles"/>). Tuned in reviews of 100 maps each. The shapes in
+        /// <see cref="RoadShapes"/> have weights on the same scale.
+        /// </summary>
+        private static readonly int[,] StyleWeights =
+        {
+            { 0, 0, 0, 0, 0, 0 }, // 15: not used
+            { 10, 0, 0, 0, 0, 0 }, // 30: only roads that do not cross themselves
+            { 0, 0, 0, 0, 0, 0 }, // 45: not used
+            { 0, 0, 0, 12, 8, 0 }, // 60
+            { 10, 0, 0, 8, 12, 18 }, // 75
+            { 4, 12, 8, 12, 24, 0 }, // 90
+        };
+
+        /// <summary>
+        /// Draws a style according to the weights: a turn angle and a pattern, or angle 0 and one of the shapes.
+        /// </summary>
+        public static void ChooseStyle(Rng rng, out int angle, out int pattern)
+        {
+            int total = 0;
+            foreach (int weight in StyleWeights) total += weight;
+            foreach (int weight in RoadShapes.Weights) total += weight;
+            int pick = rng.Range(0, total), cell = 0;
+            angle = 0;
+            for (pattern = 0; pattern < RoadShapes.Weights.Length; pattern++)
+            {
+                pick -= RoadShapes.Weights[pattern];
+                if (pick < 0) return;
+            }
+            while (true)
+            {
+                angle = RoadShaper.TurnAngles[cell / Names.Length];
+                pattern = cell % Names.Length;
+                pick -= StyleWeights[cell / Names.Length, pattern];
+                if (pick < 0) return;
+                cell++;
+            }
+        }
 
         /// <summary>The corners of a road before its leg lengths are known.</summary>
         private sealed class Plan
@@ -70,6 +123,11 @@ namespace Technomancer.Core
             public bool mustCross;
             /// <summary>Draw every leg length independently instead of keeping bends and runs regular.</summary>
             public bool irregular;
+            public bool mustNotCross;
+            /// <summary>End inside the field instead of at an edge.</summary>
+            public bool interiorExit;
+            /// <summary>Shortest leg, as a multiple of the shortest one allowed.</summary>
+            public float legScale = 1f;
 
             public Plan Bend(int count, int side)
             {
@@ -105,7 +163,8 @@ namespace Technomancer.Core
                 case 0: return Serpentine(angle, rng, s);
                 case 2: return Staircase(angle, rng, s);
                 case 3: return Loop(angle, rng, s);
-                default: return Weave(rng, s);
+                case 4: return Weave(angle, rng, s);
+                default: return Meander(angle, rng, s);
             }
         }
 
@@ -173,9 +232,9 @@ namespace Technomancer.Core
         }
 
         /// <summary>A free-form road that crosses itself at least once.</summary>
-        private static Plan Weave(Rng rng, MapSettings s)
+        private static Plan Weave(int angle, Rng rng, MapSettings s)
         {
-            var p = new Plan { name = "Weave", mustCross = true, irregular = true };
+            var p = new Plan { name = "Weave", mustCross = true, irregular = true, legScale = angle == 75 ? 1.4f : 1f };
             int count = rng.Range(s.minTurns, s.maxTurns + 1), side = 1;
             for (int i = 0; i < count; i++)
             {
@@ -187,13 +246,34 @@ namespace Technomancer.Core
             return p;
         }
 
+        /// <summary>A free-form road that does not cross itself and may end inside the field.</summary>
+        private static Plan Meander(int angle, Rng rng, MapSettings s)
+        {
+            if (angle < 60) return null;
+            var p = new Plan
+            {
+                name = "Meander", mustNotCross = true, irregular = true, legScale = 1.3f, interiorExit = rng.Chance(0.6f),
+            };
+            int count = rng.Range(s.minTurns, s.maxTurns + 1), side = 1, net = 0;
+            for (int i = 0; i < count; i++)
+            {
+                if (rng.Chance(0.5f)) side = -side;
+                // Turning further than this from straight down winds the road up.
+                if (Math.Abs(net + side * angle) > 165) side = -side;
+                net += side * angle;
+                p.turns.Add(side);
+                p.runs.Add(Math.Abs(net) > 45);
+            }
+            return p;
+        }
+
         /// <summary>Chooses leg lengths for a plan, checking each leg against the road so far.</summary>
         private static PatternResult Draw(Plan plan, int angle, Rng rng, PatternCanvas c, MapSettings s)
         {
             var p = new PatternResult { name = plan.name };
             var pts = p.waypoints;
             float run = rng.Range(plan.runMin, plan.runMax) * c.w;
-            float minLeg = RoadShaper.MinLeg(angle, s);
+            float minLeg = RoadShaper.MinLeg(angle, s) * plan.legScale;
             float bend = minLeg * rng.Range(1f, 3.5f);
             float heading = Down, minX = 0f, maxX = 0f;
             int crossings = 0;
@@ -226,13 +306,21 @@ namespace Technomancer.Core
             for (int i = 0; i < pts.Count; i++) pts[i] += new Vec2(shift, 0f);
             heading += plan.turns[plan.turns.Count - 1] * angle;
             Vec2 last = pts[pts.Count - 1];
-            if (!RayToOutside(last, Vec2.FromAngleDegrees(heading), c, out Vec2 exit)) return null;
+            Vec2 exit;
+            if (plan.interiorExit)
+            {
+                exit = last + Vec2.FromAngleDegrees(heading) * rng.Range(1.2f, 0.4f * c.w);
+                if (!c.Contains(exit)) return null;
+                p.exitIsInterior = true;
+            }
+            else if (!RayToOutside(last, Vec2.FromAngleDegrees(heading), c, out exit)) return null;
             if (!Fits(pts, last, exit, angle, s, ref crossings)) return null;
             pts.Add(exit);
             // Slanted ends lose a little more than this off screen; the validator measures the exact length.
             float length = -2f * MapGenerator.OffscreenDistance;
             for (int i = 1; i < pts.Count; i++) length += Vec2.Distance(pts[i - 1], pts[i]);
             if (length < s.minRoadLength || length > s.maxRoadLength) return null;
+            if (plan.mustNotCross && crossings > 0) return null;
             return plan.mustCross && crossings == 0 ? null : p;
         }
 

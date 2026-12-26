@@ -15,7 +15,7 @@ namespace Technomancer.Core
         public float edgeMargin = 0.6f;
         public float minRoadLength = 22f;
         public float maxRoadLength = 85f;
-        /// <summary>Allowed number of corners. All corners of a map share one angle (15 to 90 degrees).</summary>
+        /// <summary>Allowed number of corners. They share one angle (15 to 90 degrees). Hand-designed shapes are exempt.</summary>
         public int minTurns = 8;
         public int maxTurns = 16;
         /// <summary>Shortest straight leg between two corners. At least minSectionSeparation, so U-turns stay open.</summary>
@@ -27,12 +27,24 @@ namespace Technomancer.Core
         /// <summary>How often a road may cross itself, and the smallest angle at which it may do so.</summary>
         public int maxCrossings = 3;
         public float minCrossingAngle = 45f;
+        /// <summary>The same limit for hand-designed shapes, where three sections may meet in one point (three crossings).</summary>
+        public int maxShapeCrossings = 9;
+        /// <summary>The sharpest corner of a hand-designed shape, in degrees. The road must never double back on itself (180).</summary>
+        public float maxShapeTurn = 150f;
         /// <summary>Minimum fraction of the field where a tower centre can legally be placed.</summary>
         public float minBuildableFraction = 0.20f;
         /// <summary>Minimum number of tower-sized build spots within strike range of the road.</summary>
         public int minUsefulBuildSpots = 28;
         public float portalRadius = 0.5f;
         public int maxGenerationAttempts = 800;
+        /// <summary>
+        /// Good maps have at least this much road, and a tower spot with at least this much road within
+        /// bestSpotRange. Valid maps that fall short are plain: only this fraction of them is kept.
+        /// </summary>
+        public float goodRoadLength = 30f;
+        public float goodSpotCoverage = 12f;
+        public float bestSpotRange = 2.7f;
+        public float plainMapChance = 0.1f;
     }
 
     [Serializable]

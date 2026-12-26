@@ -9,6 +9,7 @@ using Technomancer.Core;
 // Usage:
 //   dotnet run -- maps <count>            mass-generate maps and print statistics
 //   dotnet run -- svg <outDir> <seeds...> write SVG previews
+//   dotnet run -- shapes <outDir> <n>     write SVG previews of n variants of every hand-designed shape
 static class Program
 {
     static int Main(string[] args)
@@ -21,6 +22,7 @@ static class Program
             case "svg": return Svg(args[1], args.Skip(2).Select(int.Parse).ToArray());
             case "sim": return Sim.Run(args.Skip(1).ToArray());
             case "cand": return Cand(args[1], int.Parse(args[2]), int.Parse(args[3]));
+            case "shapes": return Shapes(args[1], int.Parse(args[2]));
             default: Console.WriteLine("unknown command"); return 1;
         }
     }
@@ -36,6 +38,7 @@ static class Program
         var crossingCounts = new SortedDictionary<int, int>();
         var failures = new Dictionary<string, int>();
         int fallback = 0; long attempts = 0; float minBuild = 1, minLen = 999, maxLen = 0; int minSpots = 9999;
+        var good = new List<float>(); var lengths = new List<float>(); int goodCount = 0;
         var sw = System.Diagnostics.Stopwatch.StartNew();
         // Also gather failure reasons of rejected candidates.
         for (int seed = 1; seed <= count; seed++)
@@ -47,15 +50,19 @@ static class Program
             attempts += m.Attempt + 1;
             patterns[m.PatternName] = patterns.GetValueOrDefault(m.PatternName) + 1;
             turnCounts[m.TurnCount] = turnCounts.GetValueOrDefault(m.TurnCount) + 1;
-            string combo = m.TurnAngle + " degrees, " + m.PatternName;
+            string combo = m.IsShape ? "shape, " + m.PatternName : m.TurnAngle + " degrees, " + m.PatternName;
             combos[combo] = combos.GetValueOrDefault(combo) + 1;
             angleCounts[m.TurnAngle] = angleCounts.GetValueOrDefault(m.TurnAngle) + 1;
             crossingCounts[m.CrossingCount] = crossingCounts.GetValueOrDefault(m.CrossingCount) + 1;
             minBuild = Math.Min(minBuild, m.BuildableFraction);
             minLen = Math.Min(minLen, m.OnFieldLength); maxLen = Math.Max(maxLen, m.OnFieldLength);
             minSpots = Math.Min(minSpots, m.UsefulBuildSpots);
+            good.Add(m.BestSpotCoverage); lengths.Add(m.OnFieldLength);
+            if (m.OnFieldLength >= cfg.map.goodRoadLength && m.BestSpotCoverage >= cfg.map.goodSpotCoverage) goodCount++;
         }
         sw.Stop();
+        good.Sort(); lengths.Sort();
+        Console.WriteLine($"median length={lengths[count / 2]:0.0} median best spot={good[count / 2]:0.0} good maps={goodCount * 100.0 / count:0}%");
         // Candidate rejection reasons per pattern
         var rng = new Rng(99);
         var rejectByPattern = new Dictionary<string, int>();
@@ -91,6 +98,29 @@ static class Program
         Console.WriteLine($"candidate rejection rate per pattern (of {3000 / RoadPatterns.Names.Length}):");
         foreach (var kv in rejectByPattern.OrderBy(k => k.Key)) Console.WriteLine($"  {kv.Key}: {kv.Value}");
         foreach (var kv in failures.OrderByDescending(k => k.Value).Take(25)) Console.WriteLine($"  {kv.Value,5}  {kv.Key}");
+        return 0;
+    }
+
+    /// <summary>Writes previews of n variants of every hand-designed shape, and how often each shape fits.</summary>
+    static int Shapes(string outDir, int n)
+    {
+        Directory.CreateDirectory(outDir);
+        var cfg = DefaultGameConfig.Create();
+        var gen = new MapGenerator(cfg.map);
+        for (int shape = 0; shape < RoadShapes.Names.Length; shape++)
+        {
+            int found = 0, tried = 0;
+            var errors = new HashSet<string>();
+            for (; tried < 1000 && found < n; tried++)
+            {
+                var c = gen.BuildCandidate(shape, 0, Rng.Derive(tried, 5), tried, 0);
+                if (c == null) continue;
+                var v = MapValidator.Validate(c, cfg.map);
+                if (v.IsValid) File.WriteAllText(Path.Combine(outDir, $"{shape:00}-{found++:00}.svg"), RenderSvg(c, cfg, null));
+                else errors.UnionWith(v.Errors);
+            }
+            Console.WriteLine($"{RoadShapes.Names[shape]}: {found} of {tried} {string.Join("; ", errors.Take(4))}");
+        }
         return 0;
     }
 

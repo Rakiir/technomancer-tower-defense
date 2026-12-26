@@ -71,16 +71,54 @@ namespace Technomancer.Core
                 }
             }
 
-            // Length and turns.
+            // Length, corners and crossings.
             float length = map.OnFieldLength;
             if (length < s.minRoadLength) result.Errors.Add("Road too short: " + length.ToString("0.0"));
             if (length > s.maxRoadLength) result.Errors.Add("Road too long: " + length.ToString("0.0"));
+            if (!map.IsShape) CheckCorners(map, s, result);
+            else if (!RoadShaper.ShapeSectionsClear(map.Waypoints, s)) result.Errors.Add("Road sections too close together");
+            var pts = map.Waypoints;
+
+            // The portals need clear ground: only the first or last leg may touch them, or on a curved shape the
+            // stretch of road that leads to them.
+            float portalClearance = s.portalRadius + half, approach = 1.5f * portalClearance, walked = 0f;
+            for (int i = 0; i < pts.Count - 1; i++)
+            {
+                float legStart = walked;
+                walked += Vec2.Distance(pts[i], pts[i + 1]);
+                bool blocksEntrance = i > 0 && !(map.IsShape && legStart < map.EntranceDistance + approach)
+                    && MathUtil.DistancePointSegment(map.Entrance, pts[i], pts[i + 1]) < portalClearance;
+                bool blocksExit = i < pts.Count - 2 && !(map.IsShape && walked > map.ExitDistance - approach)
+                    && MathUtil.DistancePointSegment(map.Exit, pts[i], pts[i + 1]) < portalClearance;
+                if (!blocksEntrance && !blocksExit) continue;
+                result.Errors.Add("Road runs through a portal");
+                break;
+            }
+
+            // The space check is by far the slowest, so skip it for roads that already failed.
+            if (!result.IsValid) return result;
+
+            // Buildable space.
+            ComputeBuildableSpace(map, s, out float fraction, out int spots);
+            result.BuildableFraction = fraction;
+            result.UsefulBuildSpots = spots;
+            map.BuildableFraction = fraction;
+            map.UsefulBuildSpots = spots;
+            if (fraction < s.minBuildableFraction) result.Errors.Add("Insufficient buildable space: " + fraction.ToString("0.00"));
+            if (spots < s.minUsefulBuildSpots) result.Errors.Add("Too few build spots near the road: " + spots);
+
+            return result;
+        }
+
+        /// <summary>The rules for roads whose corners share one turn angle.</summary>
+        private static void CheckCorners(MapData map, MapSettings s, MapValidationResult result)
+        {
+            var pts = map.Waypoints;
             if (map.TurnCount < s.minTurns) result.Errors.Add("Too few turns: " + map.TurnCount);
             if (map.TurnCount > s.maxTurns) result.Errors.Add("Too many turns: " + map.TurnCount);
 
             // Corners: all of them turn by the map's own angle.
             if (Array.IndexOf(RoadShaper.TurnAngles, map.TurnAngle) < 0) result.Errors.Add("Turn angle not allowed: " + map.TurnAngle);
-            var pts = map.Waypoints;
             for (int i = 1; i < pts.Count - 1; i++)
             {
                 float turn = RoadShaper.TurnAt(pts, i);
@@ -103,31 +141,6 @@ namespace Technomancer.Core
                 for (int j = i + RoadShaper.SeparateFrom(map.TurnAngle); j < pts.Count - 1 && !clash; j++)
                     clash = !RoadShaper.LegsCompatible(pts[i], pts[i + 1], pts[j], pts[j + 1], s, out _);
             if (clash) result.Errors.Add("Road sections too close together");
-
-            // The portals need clear ground: only the first or last leg may touch them.
-            float portalClearance = s.portalRadius + half;
-            for (int i = 0; i < pts.Count - 1; i++)
-            {
-                bool blocksEntrance = i > 0 && MathUtil.DistancePointSegment(map.Entrance, pts[i], pts[i + 1]) < portalClearance;
-                bool blocksExit = i < pts.Count - 2 && MathUtil.DistancePointSegment(map.Exit, pts[i], pts[i + 1]) < portalClearance;
-                if (!blocksEntrance && !blocksExit) continue;
-                result.Errors.Add("Road runs through a portal");
-                break;
-            }
-
-            // The space check is by far the slowest, so skip it for roads that already failed.
-            if (!result.IsValid) return result;
-
-            // Buildable space.
-            ComputeBuildableSpace(map, s, out float fraction, out int spots);
-            result.BuildableFraction = fraction;
-            result.UsefulBuildSpots = spots;
-            map.BuildableFraction = fraction;
-            map.UsefulBuildSpots = spots;
-            if (fraction < s.minBuildableFraction) result.Errors.Add("Insufficient buildable space: " + fraction.ToString("0.00"));
-            if (spots < s.minUsefulBuildSpots) result.Errors.Add("Too few build spots near the road: " + spots);
-
-            return result;
         }
 
         /// <summary>
@@ -165,6 +178,31 @@ namespace Technomancer.Core
                 if (ok) placed.Add(p);
             }
             usefulSpots = placed.Count;
+        }
+
+        /// <summary>The most on-field road that a single legal tower position has within the given range.</summary>
+        public static float ComputeBestSpotCoverage(MapData map, MapSettings s, float range)
+        {
+            const float step = 0.5f;
+            var placement = new PlacementRules(map, s);
+            Rect2 field = map.Field;
+            RoadPath road = map.Road;
+            float best = 0f, range2 = range * range;
+            for (float y = field.yMin + 0.5f * step; y < field.yMax; y += step)
+                for (float x = field.xMin + 0.5f * step; x < field.xMax; x += step)
+                {
+                    var p = new Vec2(x, y);
+                    if (!placement.IsTerrainBuildable(p)) continue;
+                    float covered = 0f;
+                    for (int i = 1; i < road.PointCount; i++)
+                    {
+                        float at = road.DistanceAt(i);
+                        if (at <= map.EntranceDistance || at > map.ExitDistance) continue;
+                        if (Vec2.SqrDistance(p, road.Point(i)) <= range2) covered += at - road.DistanceAt(i - 1);
+                    }
+                    best = Math.Max(best, covered);
+                }
+            return best;
         }
     }
 }
